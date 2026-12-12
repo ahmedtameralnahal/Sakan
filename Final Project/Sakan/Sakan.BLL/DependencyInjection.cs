@@ -46,6 +46,7 @@ namespace Sakan.BLL
             services.AddScoped<BookingStateMachine>();
             services.AddScoped<IHostBookingCommandService, HostBookingCommandService>();
             services.AddScoped<IHostRequestsService, HostRequestsService>();
+            services.AddScoped<IHostBookingsService, HostBookingsService>();
 
             // ----- M4 (add your services here) 
 

@@ -1,0 +1,67 @@
+﻿@model Sakan.BLL.ModelVM.Bookings.HostBookingDetailsVM
+@{
+    var b = Model.Booking;
+    ViewData["Title"] = "Booking #" + b.Id;
+}
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <a asp-action="Index" class="small">&larr; All bookings</a>
+        <h1 class="h4 mt-2 mb-1">@b.ListingTitle</h1>
+        <div class="mb-3"><partial name="_StatusBadge" model="b.Status.ToString()" /></div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="mb-2">
+                    <a asp-controller="Profile" asp-action="Public" asp-route-id="@b.GuestId">@b.GuestName</a>
+                    @if (Model.GuestVerified)
+                    {
+                        <i class="bi bi-patch-check-fill" title="Identity verified"></i>
+                    }
+                    @if (Model.GuestRating.HasValue)
+                    {
+                        <span class="sk-muted small">&middot; @Model.GuestRating.Value.ToString("0.0") rating</span>
+                    }
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Check-in</span><strong>@b.CheckIn.ToString("ddd d MMM yyyy HH:mm")</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Check-out</span><strong>@b.CheckOut.ToString("ddd d MMM yyyy HH:mm")</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Guests</span><strong>@b.NumberOfGuests</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Rental</span><span>@MoneyFormat.Egp(b.RentalAmount, b.Currency)</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Platform commission (@((b.CommissionRate * 100).ToString("0.##"))%)</span>
+                    <span>- @MoneyFormat.Egp(Model.CommissionAmount, b.Currency)</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between">
+                    <strong>You receive</strong><strong>@MoneyFormat.Egp(Model.NetAmount, b.Currency)</strong>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h6">History</h2>
+        <ul class="list-group mb-3">
+            @foreach (var h in b.History)
+            {
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>@(h.OldStatus?.ToString() ?? "New") &rarr; @h.NewStatus @(h.Reason != null ? "(" + h.Reason + ")" : "")</span>
+                    <span class="sk-muted small">@EgyptTime.Format(h.ChangedAt)</span>
+                </li>
+            }
+        </ul>
+
+        <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@b.Id">Payments</a>
+    </div>
+</div>
