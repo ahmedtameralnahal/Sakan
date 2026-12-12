@@ -172,6 +172,28 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message);
             }
         }
+        public (bool Success, string Message, List<Booking> Data) GetPendingForHost(string hostId)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+
+                var list = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Where(b => b.Status == BookingStatus.Pending
+                                && (b.ExpiresAt == null || b.ExpiresAt > now)
+                                && b.Listing.RentalUnit.Property.HostId == hostId)
+                    .OrderBy(b => b.ExpiresAt)
+                    .ToList();
+
+                return (true, "", list);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Booking>());
+            }
+        }
         public (bool Success, string Message) Add(Booking booking)
         {
             try
