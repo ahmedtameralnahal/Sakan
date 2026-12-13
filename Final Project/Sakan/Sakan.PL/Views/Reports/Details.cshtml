@@ -4,31 +4,46 @@
     ViewData["Title"] = "Report details";
 }
 <partial name="_PageHeader" model="@("Report details")" />
-<div class="card mb-3"><div class="card-body">
-    <div class="d-flex justify-content-between"><h2 class="h5">@Model.Type</h2><partial name="_StatusBadge" model="Model.Status.ToString()" /></div>
-    <p class="mt-3">@Model.Description</p>
-    @if (Model.ClaimedAmount.HasValue)
-    {
-        <p><strong>Claimed:</strong> @MoneyFormat.Egp(Model.ClaimedAmount.Value)</p>
-    }
-    <p class="small sk-muted">Submitted @EgyptTime.Format(Model.CreatedAt)</p>
-</div></div>
-<div class="card mb-3"><div class="card-body">
-    <h2 class="h6">Evidence</h2>
-    @if (!Model.Evidences.Any()) { <partial name="_EmptyState" model="@("No evidence uploaded.")" /> }
-    else
-    {
-        <div class="d-flex flex-wrap gap-2">
-            @foreach (var evidence in Model.Evidences)
-            {
-                <a asp-action="Evidence" asp-route-id="@evidence.Id" target="_blank" class="btn btn-outline-secondary btn-sm">@evidence.FileName</a>
-            }
-        </div>
-    }
-    <form asp-action="AddEvidence" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2 mt-3">
-        @Html.AntiForgeryToken()<input type="file" name="evidence" accept="image/jpeg,image/png,video/mp4,application/pdf" class="form-control" /><button type="submit" class="btn btn-primary">Upload</button>
-    </form>
-</div></div>
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex justify-content-between"><h2 class="h5">@Model.Type</h2><partial name="_StatusBadge" model="Model.Status.ToString()" /></div>
+        <p class="mt-3">@Model.Description</p>
+        @if (Model.ClaimedAmount.HasValue)
+        {
+            <p><strong>Claimed:</strong> @MoneyFormat.Egp(Model.ClaimedAmount.Value)</p>
+        }
+        <p class="small sk-muted">Submitted @EgyptTime.Format(Model.CreatedAt)</p>
+    </div>
+</div>
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6">Evidence</h2>
+        @if (!Model.Evidences.Any())
+        {
+            <partial name="_EmptyState" model="@("No evidence uploaded.")" />
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3">
+                @foreach (var evidence in Model.Evidences)
+                {
+                    <div class="border rounded p-2 text-center">
+                        @if (evidence.ContentType.StartsWith("image/"))
+                        {
+                            <a asp-action="Evidence" asp-route-id="@evidence.Id" target="_blank">
+                                <img src="@Url.Action("Evidence", new { id = evidence.Id })" alt="@evidence.FileName" width="220" class="img-fluid rounded mb-2" />
+                            </a>
+                        }
+                        <a asp-action="Evidence" asp-route-id="@evidence.Id" target="_blank" class="btn btn-outline-secondary btn-sm">@evidence.FileName</a>
+                    </div>
+                }
+            </div>
+        }
+        <form asp-action="AddEvidence" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2 mt-3">
+            @Html.AntiForgeryToken()<input type="file" name="evidence" accept="image/jpeg,image/png,video/mp4,application/pdf" class="form-control" /><button type="submit" class="btn btn-primary">Upload</button>
+        </form>
+    </div>
+</div>
 @if (Model.Status != Sakan.DAL.Enums.Dispute.DisputeStatus.Resolved && Model.Status != Sakan.DAL.Enums.Dispute.DisputeStatus.Rejected)
 {
     <form asp-action="Respond" asp-route-id="@Model.Id" method="post" class="card card-body">

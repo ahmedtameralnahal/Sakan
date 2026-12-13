@@ -4,11 +4,14 @@
     ViewData["Title"] = "Report an issue";
 }
 <partial name="_PageHeader" model="@("Report an issue")" />
-<form asp-action="NewIssue" method="post" class="card card-body">
+<form asp-action="NewIssue" method="post" enctype="multipart/form-data" class="card card-body">
     @Html.AntiForgeryToken()<input type="hidden" asp-for="BookingId" />
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-    <div class="mb-3"><label asp-for="Category" class="form-label"></label><select asp-for="Category" asp-items="Html.GetEnumSelectList<DisputeCategory>()" class="form-select"><option value="">Choose category</option></select></div>
+    <div class="mb-3"><label asp-for="Category" class="form-label"></label><select asp-for="Category" class="form-select"><option value="">Choose category</option><option value="@DisputeCategory.Occupied">Occupied</option><option value="@DisputeCategory.NotAsAdvertised">Not as advertised</option><option value="@DisputeCategory.MissingAmenity">Missing amenity</option><option value="@DisputeCategory.Other">Other</option></select></div>
     <div class="mb-3"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" rows="5" class="form-control"></textarea></div>
+    <div class="mb-3"><label class="form-label" for="evidence">Evidence (optional)</label><input type="file" name="evidence" accept="image/jpeg,image/png,video/mp4,application/pdf" class="form-control" /><div class="form-text">JPG, PNG, MP4 or PDF, up to 20 MB.</div></div>
     <button type="submit" class="btn btn-danger">Submit report</button>
 </form>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
