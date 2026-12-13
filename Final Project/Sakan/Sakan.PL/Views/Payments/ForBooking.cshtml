@@ -2,9 +2,44 @@
 @model BookingPaymentsVM
 @{
     ViewData["Title"] = $"Payments - Booking #{Model.BookingId}";
+    var s = Model.Summary;
 }
 
 <partial name="_PageHeader" model="@($"Payments for booking #{Model.BookingId}")" />
+
+<div class="card mb-4">
+    <div class="card-body">
+        <dl class="sk-kv mb-0">
+            <dt>Booking status</dt>
+            <dd><partial name="_StatusBadge" model="s.BookingStatus" /></dd>
+            <dt>Rental</dt>
+            <dd>@s.RentalAmount.ToMoney(s.Currency)</dd>
+            <dt>Security deposit</dt>
+            <dd>@s.SecurityDepositAmount.ToMoney(s.Currency)</dd>
+            <dt>Total</dt>
+            <dd>@s.TotalAmount.ToMoney(s.Currency)</dd>
+            @if (!string.IsNullOrEmpty(s.AuthorizationStatus))
+            {
+                <dt>Payment</dt>
+                <dd><partial name="_StatusBadge" model="s.AuthorizationStatus" /></dd>
+            }
+            @if (!string.IsNullOrEmpty(s.DepositStatus))
+            {
+                <dt>Deposit</dt>
+                <dd><partial name="_StatusBadge" model="s.DepositStatus" /></dd>
+            }
+            @if (s.ShowHostSide)
+            {
+                <dt>Platform commission</dt>
+                <dd>@s.CommissionAmount.ToMoney(s.Currency)</dd>
+                <dt>Host net</dt>
+                <dd>@s.HostNetAmount.ToMoney(s.Currency)</dd>
+                <dt>Payout</dt>
+                <dd><partial name="_StatusBadge" model="s.PayoutStatus!" /></dd>
+            }
+        </dl>
+    </div>
+</div>
 
 @if (!Model.Rows.Any())
 {
