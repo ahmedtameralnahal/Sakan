@@ -13,17 +13,20 @@ namespace Sakan.PL.Controllers
         private readonly IPricingService _pricing;
         private readonly IListingService _listings;
         private readonly IUserProfileService _profiles;
+        private readonly IMyPaymentMethodService _paymentMethods;
 
         public BookController(
             IBookingCommandService commands,
             IPricingService pricing,
             IListingService listings,
-            IUserProfileService profiles)
+            IUserProfileService profiles,
+            IMyPaymentMethodService paymentMethods)
         {
             _commands = commands;
             _pricing = pricing;
             _listings = listings;
             _profiles = profiles;
+            _paymentMethods = paymentMethods;
         }
 
         [HttpGet]
@@ -57,11 +60,26 @@ namespace Sakan.PL.Controllers
             else
                 vm.QuoteError = quote.Message;
 
-            var defaultMethod = await _profiles.GetDefaultPaymentMethodId(CurrentUserId);
-            if (defaultMethod.Success && defaultMethod.Data.HasValue)
+            var methods = _paymentMethods.GetMine(CurrentUserId);
+            vm.PaymentMethods = methods.Success
+                ? methods.Data.Where(m => !m.IsExpired).ToList()
+                : new List<Sakan.BLL.ModelVM.Accounts.PaymentMethodVM>();
+
+            var usableMethod = vm.PaymentMethods
+                .Where(m => quote.Success && quote.Data != null && m.Balance >= quote.Data.TotalAmount)
+                .OrderByDescending(m => m.IsDefault)
+                .ThenBy(m => m.Id)
+                .FirstOrDefault();
+
+            if (usableMethod != null)
             {
-                form.PaymentMethodId = defaultMethod.Data.Value;
+                form.PaymentMethodId = usableMethod.Id;
                 vm.HasDefaultPaymentMethod = true;
+            }
+            else
+            {
+                form.PaymentMethodId = 0;
+                vm.HasDefaultPaymentMethod = false;
             }
 
             return View(vm);
@@ -71,6 +89,60 @@ namespace Sakan.PL.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateBookingVM form)
         {
+            if (form.PaymentMethodId <= 0)
+            {
+                TempData["Error"] = "Please select a payment method with sufficient balance.";
+                return RedirectToAction(nameof(Create), new
+                {
+                    listingId = form.ListingId,
+                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
+                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
+                    guests = form.NumberOfGuests
+                });
+            }
+
+            var quote = await _pricing.Quote(form.ListingId, form.CheckInDate, form.CheckOutDate);
+            if (!quote.Success || quote.Data == null)
+            {
+                TempData["Error"] = quote.Message;
+                return RedirectToAction(nameof(Create), new
+                {
+                    listingId = form.ListingId,
+                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
+                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
+                    guests = form.NumberOfGuests
+                });
+            }
+
+            var paymentMethods = _paymentMethods.GetMine(CurrentUserId);
+            var selectedMethod = paymentMethods.Success
+                ? paymentMethods.Data.FirstOrDefault(m => m.Id == form.PaymentMethodId && !m.IsExpired)
+                : null;
+
+            if (selectedMethod == null)
+            {
+                TempData["Error"] = "Please select an active payment method.";
+                return RedirectToAction(nameof(Create), new
+                {
+                    listingId = form.ListingId,
+                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
+                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
+                    guests = form.NumberOfGuests
+                });
+            }
+
+            if (selectedMethod.Balance < quote.Data.TotalAmount)
+            {
+                TempData["Error"] = "The selected payment method has insufficient balance.";
+                return RedirectToAction(nameof(Create), new
+                {
+                    listingId = form.ListingId,
+                    checkIn = form.CheckInDate.ToString("yyyy-MM-dd"),
+                    checkOut = form.CheckOutDate.ToString("yyyy-MM-dd"),
+                    guests = form.NumberOfGuests
+                });
+            }
+
             var result = await _commands.Create(CurrentUserId, form);
 
             if (!result.Success)

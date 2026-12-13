@@ -1,0 +1,24 @@
+@model List<Sakan.BLL.ModelVM.Bookings.BookingListItemVM>
+@using Sakan.BLL.Helper
+@{
+    ViewData["Title"] = "My bookings";
+}
+<partial name="_PageHeader" model="@("My bookings")" />
+@if (!Model.Any())
+{
+    <partial name="_EmptyState" model="@("No bookings for your properties.")" />
+}
+else
+{
+    <div class="list-group">
+        @foreach (var booking in Model)
+        {
+            <a class="list-group-item list-group-item-action" asp-action="Details" asp-route-id="@booking.Id">
+                <div class="d-flex justify-between">
+                    <div><div class="fw-semibold">@booking.ListingTitle</div><div class="small sk-muted">@booking.GuestName · @EgyptTime.Format(booking.CheckIn)</div></div>
+                    <partial name="_StatusBadge" model="booking.Status.ToString()" />
+                </div>
+            </a>
+        }
+    </div>
+}

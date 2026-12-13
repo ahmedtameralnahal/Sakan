@@ -12,11 +12,19 @@ namespace Sakan.PL.Controllers
     {
         private readonly IExploreService _exploreService;
         private readonly IListingService _listings;
+        private readonly IUserProfileService _profiles;
+        private readonly IReviewQueryService _reviews;
 
-        public ExploreController(IExploreService exploreService, IListingService listings)
+        public ExploreController(
+            IExploreService exploreService,
+            IListingService listings,
+            IUserProfileService profiles,
+            IReviewQueryService reviews)
         {
             _exploreService = exploreService;
             _listings = listings;
+            _profiles = profiles;
+            _reviews = reviews;
         }
 
         [HttpGet]
@@ -33,13 +41,24 @@ namespace Sakan.PL.Controllers
         }
 
         [HttpGet]
-        public IActionResult Details(int id)
+        public async Task<IActionResult> Details(int id)
         {
             var result = _listings.GetDetails(id);
             if (!result.Success || result.Data == null || result.Data.Status != ListingStatus.Published)
             {
                 TempData["Error"] = "This listing is not available.";
                 return RedirectToAction(nameof(Index));
+            }
+
+            if (!string.IsNullOrWhiteSpace(result.Data.HostId))
+            {
+                var host = await _profiles.GetPublicProfile(result.Data.HostId);
+                if (host.Success)
+                    result.Data.Host = host.Data;
+
+                var rating = await _reviews.GetListingRating(result.Data.Id);
+                if (rating.Success && rating.Data != null)
+                    result.Data.ListingRating = rating.Data;
             }
 
             return View(result.Data);

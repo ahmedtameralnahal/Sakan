@@ -11,6 +11,8 @@ namespace Sakan.BLL
         public static IServiceCollection AddBusinessLogic(this IServiceCollection services)
         {
             // ----- M1 -----
+            services.AddScoped<MaintenanceSmokeTask>();
+            services.AddScoped<IMaintenanceTask, MaintenanceSmokeTask>();
             services.AddScoped<IAuditService, AuditService>();
             services.AddScoped<IFileStorageService, FileStorageService>();
             services.AddScoped<IAuthService, AuthService>();
@@ -27,6 +29,7 @@ namespace Sakan.BLL
             services.AddScoped<IAmenityService, AmenityService>();
             services.AddScoped<ICancellationPolicyService, CancellationPolicyService>();
             services.AddScoped<IPropertyService, PropertyService>();
+            services.AddScoped<IHostHostingService, HostHostingService>();
             services.AddScoped<IPropertiesStatsService, PropertiesStatsService>();
             services.AddScoped<IRefundRuleService, RefundRuleService>();
             services.AddScoped<IAddressService, AddressService>();
@@ -44,6 +47,13 @@ namespace Sakan.BLL
             services.AddScoped<IBookingCommandService, BookingCommandService>();
             services.AddScoped<ITripsService, TripsService>();
             services.AddScoped<BookingStateMachine>();
+            services.AddScoped<IHostBookingService, HostBookingService>();
+            services.AddScoped<ExpirePendingBookingsTask>();
+            services.AddScoped<IMaintenanceTask, ExpirePendingBookingsTask>();
+            services.AddScoped<StartStaysTask>();
+            services.AddScoped<IMaintenanceTask, StartStaysTask>();
+            services.AddScoped<CompleteStaysTask>();
+            services.AddScoped<IMaintenanceTask, CompleteStaysTask>();
 
             // ----- M4 (add your services here) 
 
@@ -74,6 +84,8 @@ namespace Sakan.BLL
             services.AddScoped<IConversationService, ConversationService>();
             services.AddScoped<IReviewQueryService, ReviewQueryService>();
             services.AddScoped<IMessageService, MessageService>();
+            services.AddScoped<IUserTrustService, UserTrustService>();
+            services.AddScoped<IUserReviewService, UserReviewService>();
 
             return services;
         }

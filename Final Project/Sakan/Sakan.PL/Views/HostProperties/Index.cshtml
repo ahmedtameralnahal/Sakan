@@ -1,0 +1,39 @@
+@model List<Sakan.BLL.ModelVM.Hosting.HostPropertyVM>
+@{
+    ViewData["Title"] = "My properties";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <partial name="_PageHeader" model="@("My properties")" />
+    <a class="btn btn-primary" asp-action="Create"><i class="bi bi-plus-lg"></i> Add property</a>
+</div>
+@if (!Model.Any())
+{
+    <partial name="_EmptyState" model="@("You have no properties yet.")" />
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var property in Model)
+        {
+            <div class="col-md-6 col-xl-4">
+                <article class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h2 class="h5">@property.Title</h2>
+                            <partial name="_StatusBadge" model="@(property.IsActive ? "Active" : "Inactive")" />
+                        </div>
+                        <p class="sk-muted small">@property.City, @property.Governorate · @property.UnitsCount unit(s)</p>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@property.Id">Manage</a>
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@property.Id">Edit</a>
+                            <form asp-action="Deactivate" asp-route-id="@property.Id" method="post" data-sk-confirm="Deactivate this property?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

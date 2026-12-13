@@ -87,7 +87,9 @@ namespace Sakan.PL.Controllers
 
             var (ok, message) = await _auth.BecomeHost(userId);
             TempData[ok ? "Success" : "Error"] = message;
-            return RedirectToAction("Index", "Profile");
+            return ok
+                ? RedirectToAction(nameof(Login))
+                : RedirectToAction("Index", "Profile");
         }
 
         [HttpPost]

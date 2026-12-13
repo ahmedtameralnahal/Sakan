@@ -1,0 +1,11 @@
+@{
+    ViewData["Title"] = "Write a review";
+    var bookingId = (int)(ViewData["BookingId"] ?? 0);
+}
+<partial name="_PageHeader" model="@("Write a review")" />
+<form asp-action="New" method="post" class="card card-body">
+    @Html.AntiForgeryToken()<input type="hidden" name="bookingId" value="@bookingId" />
+    <div class="mb-3"><label class="form-label" for="rating">Rating</label><select id="rating" name="rating" class="form-select" required><option value="">Choose</option>@for (var i = 1; i <= 5; i++) { <option value="@i">@i - @i star(s)</option> }</select></div>
+    <div class="mb-3"><label class="form-label" for="comment">Comment</label><textarea id="comment" name="comment" maxlength="1000" rows="5" class="form-control"></textarea></div>
+    <button type="submit" class="btn btn-primary">Submit review</button>
+</form>

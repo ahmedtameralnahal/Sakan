@@ -35,7 +35,25 @@ namespace Sakan.BLL.Service.Implementation
             };
 
             _context.Conversations.Add(conversation);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                _context.ChangeTracker.Clear();
+                var racedId = await _context.Conversations
+                    .AsNoTracking()
+                    .Where(c => c.BookingId == bookingId)
+                    .Select(c => (int?)c.Id)
+                    .FirstOrDefaultAsync();
+
+                if (racedId.HasValue)
+                    return (true, "OK", racedId.Value);
+
+                throw;
+            }
 
             return (true, "OK", conversation.Id);
         }

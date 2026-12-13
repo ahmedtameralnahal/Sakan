@@ -1,0 +1,21 @@
+@model List<Sakan.BLL.ModelVM.Trust.UserDisputeVM>
+@using Sakan.BLL.Helper
+@{
+    ViewData["Title"] = "My reports";
+}
+<partial name="_PageHeader" model="@("My reports")" />
+@if (!Model.Any())
+{
+    <partial name="_EmptyState" model="@("You have no reports or damage claims.")" />
+}
+else
+{
+    <div class="list-group">
+        @foreach (var report in Model)
+        {
+            <a class="list-group-item list-group-item-action" asp-action="Details" asp-route-id="@report.Id">
+                <div class="d-flex justify-content-between"><div><div class="fw-semibold">@report.Type</div><div class="small sk-muted">@report.Category · @EgyptTime.Format(report.CreatedAt)</div></div><partial name="_StatusBadge" model="report.Status.ToString()" /></div>
+            </a>
+        }
+    </div>
+}

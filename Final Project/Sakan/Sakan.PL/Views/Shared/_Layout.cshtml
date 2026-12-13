@@ -29,14 +29,19 @@
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-<li class="nav-item"><a class="nav-link" asp-controller="Trips" asp-action="Index">My trips</a></li>                            <li class="nav-item"><a class="nav-link" href="#">Messages</a></li>
+<li class="nav-item"><a class="nav-link" asp-controller="Trips" asp-action="Index">My trips</a></li>
+<li class="nav-item"><a class="nav-link" asp-controller="Messages" asp-action="Index">Messages</a></li>
+<li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a></li>
+<li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Mine">Reviews</a></li>
                             @if (User.IsInRole(Sakan.DAL.Constants.Roles.Host))
                             {
                                 <li class="nav-item dropdown">
                                     <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Hosting</a>
                                     <ul class="dropdown-menu">
-                                        <li><a class="dropdown-item" href="#">My listings</a></li>
-                                        <li><a class="dropdown-item" href="#">Manage bookings</a></li>
+                                        <li><a class="dropdown-item" asp-controller="HostProperties" asp-action="Index">My properties</a></li>
+                                        <li><a class="dropdown-item" asp-controller="HostRequests" asp-action="Index">Booking requests</a></li>
+                                        <li><a class="dropdown-item" asp-controller="HostBookings" asp-action="Index">My bookings</a></li>
+                                        <li><a class="dropdown-item" asp-controller="HostEarnings" asp-action="Index">Earnings</a></li>
                                     </ul>
                                 </li>
                             }

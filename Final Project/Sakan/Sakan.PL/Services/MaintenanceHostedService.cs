@@ -24,6 +24,9 @@ namespace Sakan.PL.Services
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             var intervalSeconds = Math.Max(1, _options.Value.MaintenanceIntervalSeconds);
+            _logger.LogInformation(
+                "Maintenance runner started. Interval: {IntervalSeconds} seconds",
+                intervalSeconds);
 
             while (!stoppingToken.IsCancellationRequested)
             {

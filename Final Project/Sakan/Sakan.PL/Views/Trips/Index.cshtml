@@ -1,4 +1,5 @@
 ﻿@model List<Sakan.BLL.ModelVM.Bookings.BookingListItemVM>
+@using Sakan.BLL.Helper
 @{
     ViewData["Title"] = "My trips";
 }
@@ -23,7 +24,7 @@
                                 <partial name="_StatusBadge" model="t.Status.ToString()" />
                             </div>
                             <div class="sk-muted small">
-                                @t.CheckIn.ToString("ddd d MMM yyyy") &rarr; @t.CheckOut.ToString("ddd d MMM yyyy")
+                                @EgyptTime.Format(t.CheckIn) &rarr; @EgyptTime.Format(t.CheckOut)
                             </div>
                             <div class="mt-2"><strong>@MoneyFormat.Egp(t.TotalAmount, t.Currency)</strong></div>
                         </div>

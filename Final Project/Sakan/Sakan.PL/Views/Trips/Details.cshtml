@@ -1,4 +1,5 @@
 ﻿@model Sakan.BLL.ModelVM.Bookings.TripDetailsVM
+@using Sakan.BLL.Helper
 @{
     var b = Model.Booking;
     ViewData["Title"] = "Trip #" + b.Id;
@@ -14,10 +15,10 @@
             <div class="card mb-3">
                 <div class="card-body">
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Check-in</span><strong>@b.CheckIn.ToString("ddd d MMM yyyy HH:mm")</strong>
+                        <span>Check-in</span><strong>@EgyptTime.Format(b.CheckIn)</strong>
                     </div>
                     <div class="d-flex justify-content-between mb-2">
-                        <span>Check-out</span><strong>@b.CheckOut.ToString("ddd d MMM yyyy HH:mm")</strong>
+                        <span>Check-out</span><strong>@EgyptTime.Format(b.CheckOut)</strong>
                     </div>
                     <div class="d-flex justify-content-between">
                         <span>Guests</span><strong>@b.NumberOfGuests</strong>
@@ -56,9 +57,17 @@
                 }
             </ul>
 
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@b.Id">Payments</a>
 
+                @if (Model.Booking.Status == Sakan.DAL.Enums.Booking.BookingStatus.CheckedIn || Model.Booking.Status == Sakan.DAL.Enums.Booking.BookingStatus.Completed)
+                {
+                    <a class="btn btn-outline-danger" asp-controller="Reports" asp-action="NewIssue" asp-route-bookingId="@Model.Booking.Id">Report issue</a>
+                }
+                @if (Model.Booking.Status == Sakan.DAL.Enums.Booking.BookingStatus.Completed)
+                {
+                    <a class="btn btn-outline-secondary" asp-controller="Reviews" asp-action="New" asp-route-bookingId="@Model.Booking.Id">Write review</a>
+                }
                 @if (Model.CanCancel)
                 {
                     <form asp-action="Cancel" asp-route-id="@b.Id" method="post"

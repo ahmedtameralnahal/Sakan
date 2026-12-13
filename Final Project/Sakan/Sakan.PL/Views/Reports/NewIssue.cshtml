@@ -1,0 +1,14 @@
+@model Sakan.BLL.ModelVM.Trust.NewIssueVM
+@using Sakan.DAL.Enums.Dispute
+@{
+    ViewData["Title"] = "Report an issue";
+}
+<partial name="_PageHeader" model="@("Report an issue")" />
+<form asp-action="NewIssue" method="post" class="card card-body">
+    @Html.AntiForgeryToken()<input type="hidden" asp-for="BookingId" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3"><label asp-for="Category" class="form-label"></label><select asp-for="Category" asp-items="Html.GetEnumSelectList<DisputeCategory>()" class="form-select"><option value="">Choose category</option></select></div>
+    <div class="mb-3"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" rows="5" class="form-control"></textarea></div>
+    <button type="submit" class="btn btn-danger">Submit report</button>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

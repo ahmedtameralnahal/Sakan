@@ -1,0 +1,13 @@
+@model Sakan.BLL.ModelVM.Trust.NewDamageClaimVM
+@{
+    ViewData["Title"] = "Report damage";
+}
+<partial name="_PageHeader" model="@("Report damage")" />
+<form asp-action="NewClaim" method="post" class="card card-body">
+    @Html.AntiForgeryToken()<input type="hidden" asp-for="BookingId" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="mb-3"><label asp-for="ClaimedAmount" class="form-label"></label><input asp-for="ClaimedAmount" type="number" min="0.01" step="0.01" class="form-control" /></div>
+    <div class="mb-3"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" rows="5" class="form-control"></textarea></div>
+    <button type="submit" class="btn btn-danger">Submit claim</button>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

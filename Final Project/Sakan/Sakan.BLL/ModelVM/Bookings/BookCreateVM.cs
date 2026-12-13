@@ -1,4 +1,5 @@
-﻿using Sakan.BLL.ModelVM.Profiles;
+﻿using Sakan.BLL.ModelVM.Accounts;
+using Sakan.BLL.ModelVM.Profiles;
 
 namespace Sakan.BLL.ModelVM.Bookings
 {
@@ -10,5 +11,6 @@ namespace Sakan.BLL.ModelVM.Bookings
         public PriceQuoteVM? Quote { get; set; }
         public string? QuoteError { get; set; }
         public bool HasDefaultPaymentMethod { get; set; }
+        public List<PaymentMethodVM> PaymentMethods { get; set; } = new();
     }
 }

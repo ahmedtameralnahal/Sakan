@@ -112,11 +112,5 @@ namespace Sakan.PL.Controllers
             return View(vm);
         }
 
-        public async Task<IActionResult> Debug()
-        {
-            var (okE, msgE, eligibility) = await _profiles.GetEligibility(CurrentUserId);
-            var (okP, msgP, paymentId) = await _profiles.GetDefaultPaymentMethodId(CurrentUserId);
-            return Json(new { okE, msgE, eligibility, okP, msgP, paymentId });
-        }
     }
 }

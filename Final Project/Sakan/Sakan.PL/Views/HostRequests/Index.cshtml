@@ -1,0 +1,27 @@
+@model List<Sakan.BLL.ModelVM.Bookings.BookingListItemVM>
+@using Sakan.BLL.Helper
+@{
+    ViewData["Title"] = "Booking requests";
+}
+<partial name="_PageHeader" model="@("Booking requests")" />
+@if (!Model.Any())
+{
+    <partial name="_EmptyState" model="@("No pending booking requests.")" />
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var booking in Model)
+        {
+            <div class="col-md-6"><div class="card"><div class="card-body">
+                <div class="d-flex justify-content-between"><h2 class="h5">@booking.ListingTitle</h2><partial name="_StatusBadge" model="booking.Status.ToString()" /></div>
+                <p class="mb-1"><strong>@booking.GuestName</strong></p>
+                <p class="sk-muted small">@EgyptTime.Format(booking.CheckIn) → @EgyptTime.Format(booking.CheckOut)</p>
+                <div class="d-flex gap-2">
+                    <form asp-action="Accept" asp-route-id="@booking.Id" method="post">@Html.AntiForgeryToken()<button type="submit" class="btn btn-primary btn-sm">Accept</button></form>
+                    <form asp-action="Reject" asp-route-id="@booking.Id" method="post" data-sk-confirm="Reject this booking request?">@Html.AntiForgeryToken()<button type="submit" class="btn btn-outline-danger btn-sm">Reject</button></form>
+                </div>
+            </div></div></div>
+        }
+    </div>
+}

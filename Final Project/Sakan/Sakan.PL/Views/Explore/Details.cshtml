@@ -58,6 +58,16 @@
             </div>
         }
 
+        @if (!string.IsNullOrWhiteSpace(Model.Area))
+        {
+            <section class="card sk-detail-section">
+                <div class="card-body">
+                    <span class="sk-section-kicker">Location</span>
+                    <p class="mt-3 mb-0"><i class="bi bi-geo-alt"></i> @Model.Area</p>
+                </div>
+            </section>
+        }
+
         <section class="card sk-detail-section">
             <div class="card-body">
                 <span class="sk-section-kicker">About this place</span>
@@ -75,6 +85,51 @@
                     <dt>Approval</dt><dd>@(Model.RequiresHostApproval ? "Host approval required" : "Instant booking")</dd>
                     <dt>Cancellation policy</dt><dd>@(string.IsNullOrWhiteSpace(Model.PolicyName) ? "-" : Model.PolicyName)</dd>
                 </dl>
+            </div>
+        </section>
+
+        @if (Model.Host != null)
+        {
+            <section class="card sk-detail-section">
+                <div class="card-body">
+                    <span class="sk-section-kicker">Hosted by</span>
+                    <div class="d-flex align-items-center gap-3 mt-3">
+                        <partial name="_UserAvatar" model="Model.Host.DisplayName" />
+                        <div>
+                            <div class="fw-semibold">
+                                @Model.Host.DisplayName
+                                @if (Model.Host.IsIdentityVerified)
+                                {
+                                    <i class="bi bi-patch-check-fill ms-1" title="Identity verified"></i>
+                                }
+                            </div>
+                            <div class="small sk-muted">Member since @Model.Host.MemberSince</div>
+                            <a asp-controller="Profile" asp-action="Public" asp-route-id="@Model.Host.UserId" class="small">View public profile</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        }
+
+        @if (Model.Residents.Count > 0)
+        {
+            <section class="card sk-detail-section">
+                <div class="card-body">
+                    <span class="sk-section-kicker">Current residents</span>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        @foreach (var resident in Model.Residents)
+                        {
+                            <span class="sk-role">@resident.DisplayName</span>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+
+        <section class="card sk-detail-section">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <span class="sk-section-kicker">Listing rating</span>
+                <partial name="_StarRating" model="Model.ListingRating" />
             </div>
         </section>
 

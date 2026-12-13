@@ -1,0 +1,25 @@
+@model Sakan.BLL.ModelVM.Hosting.HostPropertyVM
+@using Sakan.DAL.Enums.Property
+@{
+    ViewData["Title"] = "Add property";
+}
+<partial name="_PageHeader" model="@("Add property")" />
+<form asp-action="Create" method="post" class="card card-body">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="row g-3">
+        <div class="col-md-8"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="PropertyType" class="form-label"></label><select asp-for="PropertyType" asp-items="Html.GetEnumSelectList<PropertyType>()" class="form-select"></select></div>
+        <div class="col-md-6"><label asp-for="RentalMode" class="form-label"></label><select asp-for="RentalMode" asp-items="Html.GetEnumSelectList<RentalMode>()" class="form-select"></select></div>
+        <div class="col-md-6"><label asp-for="GenderPreference" class="form-label"></label><select asp-for="GenderPreference" asp-items="Html.GetEnumSelectList<GenderPreference>()" class="form-select"><option value="">No preference</option></select></div>
+        <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="4"></textarea></div>
+        <div class="col-md-4"><label asp-for="Governorate" class="form-label"></label><input asp-for="Governorate" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="District" class="form-label"></label><input asp-for="District" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="Street" class="form-label"></label><input asp-for="Street" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="BuildingNumber" class="form-label"></label><input asp-for="BuildingNumber" class="form-control" /></div>
+        <div class="col-md-4"><label asp-for="ApartmentNumber" class="form-label"></label><input asp-for="ApartmentNumber" class="form-control" /></div>
+    </div>
+    <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">Save</button><a asp-action="Index" class="btn btn-outline-secondary">Cancel</a></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,5 +1,6 @@
 ﻿
 @using Sakan.BLL.ViewModels.Properties
+@using Sakan.BLL.Helper
 @model PropertyDetailsViewModel
 @{
     ViewData["Title"] = "Property details";
@@ -24,11 +25,10 @@
             <dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
             <dt>Host</dt>
             <dd>@Model.HostName@(string.IsNullOrWhiteSpace(Model.HostEmail) ? "" : $" ({Model.HostEmail})")</dd>
-            @* TODO: show these two in Cairo time with the shared helper from M1 *@
-            <dt>Created (UTC)</dt>
-            <dd>@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
-            <dt>Updated (UTC)</dt>
-            <dd>@Model.UpdatedAt.ToString("yyyy-MM-dd HH:mm")</dd>
+            <dt>Created</dt>
+            <dd>@EgyptTime.Format(Model.CreatedAt)</dd>
+            <dt>Updated</dt>
+            <dd>@EgyptTime.Format(Model.UpdatedAt)</dd>
         </dl>
     </div>
 </div>

@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Sakan.BLL.Helper;
 using Microsoft.Extensions.Options;
 using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Options;
@@ -49,15 +50,17 @@ namespace Sakan.BLL.Service.Implementation
             if (model.NumberOfGuests < 1)
                 return (false, "Number of guests must be at least 1.", null);
 
-            if (model.CheckInDate.Date < DateTime.UtcNow.Date)
+            var cairoToday = EgyptTime.ToCairo(DateTime.UtcNow).Date;
+            if (model.CheckInDate.Date < cairoToday)
                 return (false, "Check-in date cannot be in the past.", null);
 
             if (model.CheckOutDate.Date <= model.CheckInDate.Date)
                 return (false, "Check-out must be after check-in.", null);
 
-            // M1 service: if it is still a stub (Success = false) we do not block the booking.
             var eligibility = await _profiles.GetEligibility(guestId);
-            if (eligibility.Success && eligibility.Data != null && !eligibility.Data.CanBook)
+            if (!eligibility.Success || eligibility.Data == null)
+                return (false, "Could not verify your account eligibility.", null);
+            if (!eligibility.Data.CanBook)
                 return (false, "Your account is not allowed to book yet. Please complete your verification.", null);
 
             var listingResult = _listings.GetDetails(model.ListingId);
@@ -83,8 +86,8 @@ namespace Sakan.BLL.Service.Implementation
                 return (false, quoteResult.Message, null);
 
             var quote = quoteResult.Data;
-            var checkIn = model.CheckInDate.Date + listing.CheckInTime.ToTimeSpan();
-            var checkOut = model.CheckOutDate.Date + listing.CheckOutTime.ToTimeSpan();
+            var checkIn = EgyptTime.ToUtc(model.CheckInDate.Date).Add(listing.CheckInTime.ToTimeSpan());
+            var checkOut = EgyptTime.ToUtc(model.CheckOutDate.Date).Add(listing.CheckOutTime.ToTimeSpan());
 
             using var tx = _transactions.Begin();
             try

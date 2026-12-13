@@ -1,4 +1,6 @@
-﻿using Sakan.DAL.Enums.Listing;
+﻿using Sakan.BLL.ModelVM;
+using Sakan.BLL.ModelVM.Profiles;
+using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Enums.ListingPrice;
 
 namespace Sakan.BLL.ModelVM.Bookings
@@ -16,6 +18,11 @@ namespace Sakan.BLL.ModelVM.Bookings
         public bool RequiresHostApproval { get; set; }
         public string UnitName { get; set; } = string.Empty;
         public string PolicyName { get; set; } = string.Empty;
+        public string HostId { get; set; } = string.Empty;
+        public string Area { get; set; } = string.Empty;
+        public PublicProfileVM? Host { get; set; }
+        public RatingVM ListingRating { get; set; } = new();
+        public List<ResidentVM> Residents { get; set; } = new();
         public DateTime CreatedAt { get; set; }
         public DateTime? PublishedAt { get; set; }
         public List<ListingPriceVM> Prices { get; set; } = new();
@@ -26,6 +33,11 @@ namespace Sakan.BLL.ModelVM.Bookings
     {
         public PricingPeriod Period { get; set; }
         public decimal Price { get; set; }
+    }
+
+    public class ResidentVM
+    {
+        public string DisplayName { get; set; } = string.Empty;
     }
 
     public class ListingImageVM

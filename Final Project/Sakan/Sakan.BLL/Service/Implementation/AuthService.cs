@@ -106,14 +106,27 @@ namespace Sakan.BLL.Service.Implementation
                 if (await _userManager.IsInRoleAsync(user, Roles.Host))
                     return (false, "You are already a host.");
 
-                var result = await _userManager.AddToRoleAsync(user, Roles.Host);
-                if (!result.Succeeded)
-                    return (false, string.Join(" ", result.Errors.Select(e => e.Description)));
+                var guestAddedByThisRequest = false;
+                if (!await _userManager.IsInRoleAsync(user, Roles.Guest))
+                {
+                    var guestResult = await _userManager.AddToRoleAsync(user, Roles.Guest);
+                    if (!guestResult.Succeeded)
+                        return (false, string.Join(" ", guestResult.Errors.Select(e => e.Description)));
+                    guestAddedByThisRequest = true;
+                }
 
-                // Rebuild the sign-in cookie so the new role works at once, with no log out.
-                await _signInManager.RefreshSignInAsync(user);
+                var hostResult = await _userManager.AddToRoleAsync(user, Roles.Host);
+                if (!hostResult.Succeeded)
+                {
+                    if (guestAddedByThisRequest)
+                        await _userManager.RemoveFromRoleAsync(user, Roles.Guest);
 
-                return (true, "You are now a host. You can start adding your places.");
+                    return (false, string.Join(" ", hostResult.Errors.Select(e => e.Description)));
+                }
+
+                await _signInManager.SignOutAsync();
+
+                return (true, "You are now a host. Log out and log in again to refresh your permissions.");
             }
             catch (Exception ex)
             {

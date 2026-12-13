@@ -62,19 +62,32 @@
                     <input type="hidden" name="CheckOutDate" value="@Model.Form.CheckOutDate.ToString("yyyy-MM-dd")" />
                     <input type="hidden" name="NumberOfGuests" value="@Model.Form.NumberOfGuests" />
 
-                    @if (Model.HasDefaultPaymentMethod)
+                    @if (Model.PaymentMethods.Count == 0)
                     {
-                        <input type="hidden" name="PaymentMethodId" value="@Model.Form.PaymentMethodId" />
+                        <div class="alert alert-warning">
+                            Add an active payment method before confirming this booking.
+                        </div>
+                        <a asp-controller="PaymentMethods" asp-action="Create"
+                           asp-route-returnUrl="@Context.Request.Path@Context.Request.QueryString"
+                           class="btn btn-outline-primary w-100 mb-3">Add payment method</a>
+                        <button type="submit" class="btn btn-dark w-100" disabled>Confirm booking</button>
                     }
                     else
                     {
                         <div class="mb-3">
-                            <label class="form-label">Payment method id (temporary until the payment methods page is ready)</label>
-                            <input type="number" class="form-control" name="PaymentMethodId" min="1" required />
+                            <label class="form-label" for="paymentMethodId">Payment method</label>
+                            <select id="paymentMethodId" name="PaymentMethodId" class="form-select" required>
+                                @foreach (var method in Model.PaymentMethods)
+                                {
+                                    var hasEnoughBalance = Model.Quote != null && method.Balance >= Model.Quote.TotalAmount;
+                                    <option value="@method.Id" selected="@(method.Id == Model.Form.PaymentMethodId)" disabled="@(!hasEnoughBalance)">
+                                        @method.Title - @method.Balance.ToString("N2") EGP@(hasEnoughBalance ? "" : " (insufficient balance)")
+                                    </option>
+                                }
+                            </select>
                         </div>
+                        <button type="submit" class="btn btn-dark w-100">Confirm booking</button>
                     }
-
-                    <button type="submit" class="btn btn-dark w-100">Confirm booking</button>
                 </form>
             }
         </div>

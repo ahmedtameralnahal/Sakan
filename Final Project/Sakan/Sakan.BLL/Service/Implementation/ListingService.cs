@@ -1,5 +1,8 @@
-﻿using Sakan.BLL.ModelVM.Bookings;
+﻿using Microsoft.EntityFrameworkCore;
+using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.DataBase;
+using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Listing;
 using Sakan.DAL.Repositories.Abstraction;
 
@@ -9,11 +12,13 @@ namespace Sakan.BLL.Service.Implementation
     {
         private readonly IListingRepository _listingRepo;
         private readonly IAuditService _auditService;
+        private readonly ApplicationDbContext _db;
 
-        public ListingService(IListingRepository listingRepo, IAuditService auditService)
+        public ListingService(IListingRepository listingRepo, IAuditService auditService, ApplicationDbContext db)
         {
             _listingRepo = listingRepo;
             _auditService = auditService;
+            _db = db;
         }
 
         public (bool Success, string Message, List<ListingListItemVM> Data, int TotalCount) Search(
@@ -56,6 +61,9 @@ namespace Sakan.BLL.Service.Implementation
                 RequiresHostApproval = l.RequiresHostApproval,
                 UnitName = l.RentalUnit?.Name ?? string.Empty,
                 PolicyName = l.CancellationPolicy?.Name ?? string.Empty,
+                HostId = l.RentalUnit?.Property?.HostId ?? string.Empty,
+                Area = BuildArea(l.RentalUnit?.Property?.PropertyAddress),
+                Residents = BuildResidents(l),
                 CreatedAt = l.CreatedAt,
                 PublishedAt = l.PublishedAt,
                 Prices = l.Prices.Select(p => new ListingPriceVM
@@ -73,6 +81,42 @@ namespace Sakan.BLL.Service.Implementation
             };
 
             return (true, "", vm);
+        }
+
+        private static string BuildArea(Sakan.DAL.Entities.PropertyAddress? address)
+        {
+            if (address == null) return string.Empty;
+
+            return string.Join(", ", new[] { address.District, address.City, address.Governorate }
+                .Where(value => !string.IsNullOrWhiteSpace(value))
+                .Distinct());
+        }
+
+        private List<ResidentVM> BuildResidents(Sakan.DAL.Entities.Listing listing)
+        {
+            if (listing.RentalUnit == null) return new List<ResidentVM>();
+
+            var now = DateTime.UtcNow;
+            var propertyId = listing.RentalUnit.PropertyId;
+
+            var residents = _db.Set<Sakan.DAL.Entities.Booking>()
+                .AsNoTracking()
+                .Include(booking => booking.Guest)
+                .Include(booking => booking.Listing)
+                    .ThenInclude(otherListing => otherListing.RentalUnit)
+                .Where(booking => booking.Listing.RentalUnit.PropertyId == propertyId
+                    && booking.ListingId != listing.Id
+                    && (booking.Status == BookingStatus.Confirmed || booking.Status == BookingStatus.CheckedIn)
+                    && booking.CheckIn <= now
+                    && booking.CheckOut >= now)
+                .Select(booking => booking.Guest)
+                .Where(guest => guest.IsActive)
+                .Select(guest => guest.DisplayName)
+                .Distinct()
+                .Take(12)
+                .ToList();
+
+            return residents.Select(name => new ResidentVM { DisplayName = name }).ToList();
         }
 
         public (bool Success, string Message) Suspend(int id, string reason, string adminId)
