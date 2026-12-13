@@ -52,7 +52,8 @@ namespace Sakan.BLL.Service.Implementation
             if (booking == null) return (false, "Booking not found.");
             if (booking.Status != BookingStatus.CheckedIn && booking.Status != BookingStatus.Completed)
                 return (false, "A check-in issue requires a CheckedIn or Completed booking.");
-            if (booking.IssueWindowEndsAt.HasValue && now > booking.IssueWindowEndsAt.Value)
+            var issueWindowEndsAt = booking.IssueWindowEndsAt ?? booking.CheckIn.AddHours(24);
+            if (now > issueWindowEndsAt)
                 return (false, "The 24-hour issue window has ended.");
             if (vm.Category is DisputeCategory.Damage)
                 return (false, "Select a valid check-in issue category.");
@@ -86,7 +87,8 @@ namespace Sakan.BLL.Service.Implementation
             if (booking == null) return (false, "Booking not found.");
             if (booking.Status != BookingStatus.Completed)
                 return (false, "A damage claim requires a Completed booking.");
-            if (booking.DamageWindowEndsAt.HasValue && now > booking.DamageWindowEndsAt.Value)
+            var damageWindowEndsAt = booking.DamageWindowEndsAt ?? booking.CheckOut.AddHours(48);
+            if (now > damageWindowEndsAt)
                 return (false, "The 48-hour damage claim window has ended.");
             if (_db.Disputes.Any(d => d.BookingId == vm.BookingId && d.DisputeType == DisputeType.DamageClaim))
                 return (false, "A damage claim already exists for this booking.");
