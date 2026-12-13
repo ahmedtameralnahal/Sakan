@@ -1,0 +1,87 @@
+﻿@*  *@ 
+@using Sakan.BLL.ModelVM.Hosting
+@model HostUnitFormVM
+
+<div class="card mb-4">
+    <div class="card-body">
+        <p class="text-muted small mb-3">
+            Property: <span class="fw-semibold">@Model.PropertyTitle</span>
+            (@Model.RentalMode)
+        </p>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Name" class="form-label">Name</label>
+                <input asp-for="Name" class="form-control" placeholder="Bedroom 1, Room 304..." />
+                <span asp-validation-for="Name" class="text-danger"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="UnitType" class="form-label">Unit type</label>
+                <select asp-for="UnitType" asp-items="@(new SelectList(Model.UnitTypes))" class="form-select"></select>
+                <span asp-validation-for="UnitType" class="text-danger"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Description" class="form-label">Description</label>
+                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Description" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="MaxGuests" class="form-label">Max guests</label>
+                <input asp-for="MaxGuests" type="number" min="1" class="form-control" />
+                <span asp-validation-for="MaxGuests" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="Bedrooms" class="form-label">Bedrooms</label>
+                <input asp-for="Bedrooms" type="number" min="0" class="form-control" />
+                <span asp-validation-for="Bedrooms" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="Bathrooms" class="form-label">Private bathrooms</label>
+                <input asp-for="Bathrooms" type="number" min="0" class="form-control" />
+                <span asp-validation-for="Bathrooms" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="AreaSqm" class="form-label">Area (m²)</label>
+                <input asp-for="AreaSqm" type="number" step="any" min="0" class="form-control" />
+                <span asp-validation-for="AreaSqm" class="text-danger"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="FurnishingStatus" class="form-label">Furnishing</label>
+                <select asp-for="FurnishingStatus" asp-items="@(new SelectList(Model.FurnishingOptions))" class="form-select">
+                    <option value="">Select...</option>
+                </select>
+                <span asp-validation-for="FurnishingStatus" class="text-danger"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">Amenities inside this unit</div>
+    <div class="card-body">
+        @foreach (var group in Model.Amenities.GroupBy(a => a.Category))
+        {
+            <h3 class="h6 mt-3">@group.Key</h3>
+            <div class="row g-2">
+                @foreach (var a in group)
+                {
+                    <div class="col-6 col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="AmenityIds" value="@a.Id" id="am-@a.Id"
+                                   checked="@(Model.AmenityIds.Contains(a.Id) ? "checked" : null)" />
+                            <label class="form-check-label" for="am-@a.Id">@a.Name</label>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+

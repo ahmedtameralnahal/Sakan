@@ -19,7 +19,7 @@ namespace Sakan.DAL.Entities
         public ListingStatus Status { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? PublishedAt { get; set; }
-        public DateTime UpdatedAt { get; set; }
+        public DateTime UpdatedAt { get; set; } 
 
         // Navigation Properties
         public RentalUnit RentalUnit { get; set; } = null!;

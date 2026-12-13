@@ -1,0 +1,79 @@
+﻿@using Sakan.BLL.ModelVM.Hosting
+@model HostListingImagesVM
+@{
+    ViewData["Title"] = "Listing photos";
+}
+
+<partial name="_PageHeader" model="@("Listing")" />
+<partial name="_ListingTabs" model="Model" />
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">Upload photos</div>
+            <div class="card-body">
+                <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="listingId" value="@Model.ListingId" />
+                    <input type="file" name="files" class="form-control" accept=".jpg,.jpeg,.png" multiple required />
+                    <div class="form-text">JPG or PNG, up to 5 MB each. The first photo becomes the main photo.</div>
+                    <button type="submit" class="btn btn-primary mt-3">Upload</button>
+                </form>
+            </div>
+        </div>
+
+        @if (!Model.Items.Any())
+        {
+            <partial name="EmptyState" model="@("No photos yet.")" />
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var image in Model.Items)
+                {
+                    <div class="col-12 col-sm-6">
+                        <div class="card h-100">
+                            <img src="/ListingImages/Get/@image.Id" class="card-img-top" alt="Photo @image.DisplayOrder" loading="lazy" />
+                            <div class="card-body">
+                                @if (image.IsPrimary)
+                                {
+                                    <span class="badge text-bg-primary mb-2">Main photo</span>
+                                }
+                                <div class="d-flex flex-wrap gap-2">
+                                    @if (!image.IsPrimary)
+                                    {
+                                        <form asp-action="SetPrimary" method="post">
+                                            <input type="hidden" name="listingId" value="@Model.ListingId" />
+                                            <input type="hidden" name="imageId" value="@image.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">Make main</button>
+                                        </form>
+                                    }
+                                    <form asp-action="Move" method="post">
+                                        <input type="hidden" name="listingId" value="@Model.ListingId" />
+                                        <input type="hidden" name="imageId" value="@image.Id" />
+                                        <input type="hidden" name="up" value="true" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Move earlier"><i class="bi bi-arrow-up"></i></button>
+                                    </form>
+                                    <form asp-action="Move" method="post">
+                                        <input type="hidden" name="listingId" value="@Model.ListingId" />
+                                        <input type="hidden" name="imageId" value="@image.Id" />
+                                        <input type="hidden" name="up" value="false" />
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Move later"><i class="bi bi-arrow-down"></i></button>
+                                    </form>
+                                    <form asp-action="DeleteImage" method="post" data-sk-confirm="Delete this photo?">
+                                        <input type="hidden" name="listingId" value="@Model.ListingId" />
+                                        <input type="hidden" name="imageId" value="@image.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <partial name="_Checklist" model="Model.Checklist" />
+    </div>
+</div> 

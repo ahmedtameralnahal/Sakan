@@ -7,6 +7,7 @@ using Sakan.DAL.Entities;
 using Sakan.DAL.Identity;
 using Sakan.DAL.Repositories.Abstraction;
 using Sakan.DAL.Repositories.Implementaion;
+using Sakan.DAL.Repositories.Implementation;
 
 namespace Sakan.DAL
 {
@@ -47,6 +48,8 @@ namespace Sakan.DAL
             services.AddScoped<IHostHostingRepository, HostHostingRepository>();
             services.AddScoped<IAmenityRepository, AmenityRepository>();
             services.AddScoped<IExploreRepository, ExploreRepository>();
+            services.AddScoped<IHostPropertyRepository, HostPropertyRepository>();
+
 
             // ----- M3 (add your repos here) -----
             services.AddScoped<IAvailabilityBlockRepository, AvailabilityBlockRepository>();
