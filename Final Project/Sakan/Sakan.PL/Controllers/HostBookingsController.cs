@@ -10,10 +10,12 @@ namespace Sakan.PL.Controllers
     public class HostBookingsController : UserBaseController
     {
         private readonly IHostBookingsService _bookings;
+        private readonly IHostBookingCommandService _commands;
 
-        public HostBookingsController(IHostBookingsService bookings)
+        public HostBookingsController(IHostBookingsService bookings, IHostBookingCommandService commands)
         {
             _bookings = bookings;
+            _commands = commands;
         }
 
         [HttpGet]
@@ -38,6 +40,17 @@ namespace Sakan.PL.Controllers
             }
 
             return View(result.Data);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id)
+        {
+            var result = await _commands.Cancel(CurrentUserId, id);
+            if (result.Success) TempData["Success"] = result.Message;
+            else TempData["Error"] = result.Message;
+
+            return RedirectToAction(nameof(Details), new { id });
         }
     }
 }

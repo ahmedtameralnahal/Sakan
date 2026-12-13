@@ -1,4 +1,6 @@
-﻿using Sakan.BLL.ModelVM.Bookings;
+﻿using Microsoft.Extensions.Options;
+using Sakan.BLL.ModelVM.Bookings;
+using Sakan.BLL.Options;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Repositories.Abstraction;
@@ -10,12 +12,18 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IBookingRepository _bookings;
         private readonly IListingRepository _listings;
         private readonly IUserProfileService _profiles;
+        private readonly IOptions<PlatformOptions> _options;
 
-        public HostBookingsService(IBookingRepository bookings, IListingRepository listings, IUserProfileService profiles)
+        public HostBookingsService(
+            IBookingRepository bookings,
+            IListingRepository listings,
+            IUserProfileService profiles,
+            IOptions<PlatformOptions> options)
         {
             _bookings = bookings;
             _listings = listings;
             _profiles = profiles;
+            _options = options;
         }
 
         public async Task<(bool Success, string Message, List<HostBookingListItemVM> Data, int TotalCount)> GetBookings(
@@ -63,6 +71,8 @@ namespace Sakan.BLL.Service.Implementation
 
             var profile = await _profiles.GetPublicProfile(b.GuestId);
             var commission = MoneyMath.Percent(b.RentalAmount, b.CommissionRate);
+            var canCancel = b.Status == BookingStatus.Confirmed && b.CheckIn > DateTime.UtcNow;
+            var penalty = canCancel ? EstimatePenalty(b.RentalAmount, b.CheckIn) : (Rate: 0m, Amount: 0m);
 
             var vm = new HostBookingDetailsVM
             {
@@ -98,10 +108,30 @@ namespace Sakan.BLL.Service.Implementation
                 GuestVerified = profile.Success && profile.Data != null && profile.Data.IsIdentityVerified,
                 GuestRating = profile.Success && profile.Data != null ? profile.Data.Rating.Average : null,
                 CommissionAmount = commission,
-                NetAmount = b.RentalAmount - commission
+                NetAmount = b.RentalAmount - commission,
+                CanCancel = canCancel,
+                PenaltyRate = penalty.Rate,
+                PenaltyAmount = penalty.Amount
             };
 
             return (true, "", vm);
+        }
+
+        private (decimal Rate, decimal Amount) EstimatePenalty(decimal rental, DateTime checkInUtc)
+        {
+            var hours = Math.Max(0, (checkInUtc - DateTime.UtcNow).TotalHours);
+            var tiers = _options.Value.HostPenaltyTiers;
+
+            var tier = tiers
+                           .Where(t => t.MinHoursBeforeCheckIn <= hours)
+                           .OrderByDescending(t => t.MinHoursBeforeCheckIn)
+                           .FirstOrDefault()
+                       ?? tiers.OrderBy(t => t.MinHoursBeforeCheckIn).FirstOrDefault();
+
+            if (tier == null)
+                return (0m, 0m);
+
+            return (tier.PenaltyRate, MoneyMath.Percent(rental, tier.PenaltyRate));
         }
     }
 }

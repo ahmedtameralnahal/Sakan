@@ -21,5 +21,9 @@ namespace Sakan.BLL.ModelVM.Bookings
         public double? GuestRating { get; set; }
         public decimal CommissionAmount { get; set; }
         public decimal NetAmount { get; set; }
+
+        public bool CanCancel { get; set; }
+        public decimal PenaltyRate { get; set; }
+        public decimal PenaltyAmount { get; set; }
     }
 }
