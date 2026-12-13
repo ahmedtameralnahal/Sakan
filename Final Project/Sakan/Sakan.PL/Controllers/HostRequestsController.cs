@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Constants;
@@ -8,31 +8,44 @@ namespace Sakan.PL.Controllers
     [Authorize(Roles = Roles.Host)]
     public class HostRequestsController : UserBaseController
     {
-        private readonly IHostBookingService _hostBookings;
-        public HostRequestsController(IHostBookingService hostBookings) => _hostBookings = hostBookings;
+        private readonly IHostRequestsService _requests;
+        private readonly IHostBookingCommandService _commands;
 
-        public IActionResult Index()
+        public HostRequestsController(IHostRequestsService requests, IHostBookingCommandService commands)
         {
-            var result = _hostBookings.GetRequests(CurrentUserId);
-            if (!result.Success) TempData["Error"] = result.Message;
+            _requests = requests;
+            _commands = commands;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var result = await _requests.GetPending(CurrentUserId);
+            if (!result.Success)
+                TempData["Error"] = result.Message;
+
             return View(result.Data);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Accept(int id)
+        public async Task<IActionResult> Accept(int id)
         {
-            var result = _hostBookings.Accept(CurrentUserId, id);
-            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            var result = await _commands.Accept(CurrentUserId, id);
+            if (result.Success) TempData["Success"] = result.Message;
+            else TempData["Error"] = result.Message;
+
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Reject(int id)
+        public async Task<IActionResult> Reject(int id, string? reason)
         {
-            var result = _hostBookings.Reject(CurrentUserId, id);
-            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            var result = await _commands.Reject(CurrentUserId, id, reason);
+            if (result.Success) TempData["Success"] = result.Message;
+            else TempData["Error"] = result.Message;
+
             return RedirectToAction(nameof(Index));
         }
     }

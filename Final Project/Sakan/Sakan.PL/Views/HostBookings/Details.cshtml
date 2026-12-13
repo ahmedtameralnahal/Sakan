@@ -1,23 +1,96 @@
-@model Sakan.BLL.ModelVM.Bookings.BookingDetailsVM
-@using Sakan.BLL.Helper
+﻿@model Sakan.BLL.ModelVM.Bookings.HostBookingDetailsVM
 @{
-    ViewData["Title"] = "Booking details";
+    var b = Model.Booking;
+    ViewData["Title"] = "Booking #" + b.Id;
 }
-<partial name="_PageHeader" model="@("Booking " + Model.Id)" />
-<div class="card mb-3"><div class="card-body">
-    <h2 class="h5">@Model.ListingTitle</h2>
-    <partial name="_StatusBadge" model="Model.Status.ToString()" />
-    <dl class="sk-kv mt-3"><dt>Check-in</dt><dd>@EgyptTime.Format(Model.CheckIn)</dd><dt>Check-out</dt><dd>@EgyptTime.Format(Model.CheckOut)</dd><dt>Guests</dt><dd>@Model.NumberOfGuests</dd><dt>Total</dt><dd>@MoneyFormat.Egp(Model.TotalAmount, Model.Currency)</dd></dl>
-</div></div>
-@if (Model.Status == Sakan.DAL.Enums.Booking.BookingStatus.Confirmed)
-{
-    <div class="d-flex gap-2">
-    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-sk-confirm="Cancel this confirmed booking? The guest will receive a 100% refund.">
-        @Html.AntiForgeryToken()<button type="submit" class="btn btn-outline-danger">Cancel booking</button>
-    </form>
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <a asp-action="Index" class="small">&larr; All bookings</a>
+        <h1 class="h4 mt-2 mb-1">@b.ListingTitle</h1>
+        <div class="mb-3"><partial name="_StatusBadge" model="b.Status.ToString()" /></div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="mb-2">
+                    <a asp-controller="Profile" asp-action="Public" asp-route-id="@b.GuestId">@b.GuestName</a>
+                    @if (Model.GuestVerified)
+                    {
+                        <i class="bi bi-patch-check-fill" title="Identity verified"></i>
+                    }
+                    @if (Model.GuestRating.HasValue)
+                    {
+                        <span class="sk-muted small">&middot; @Model.GuestRating.Value.ToString("0.0") rating</span>
+                    }
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Check-in</span><strong>@b.CheckIn.ToString("ddd d MMM yyyy HH:mm")</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Check-out</span><strong>@b.CheckOut.ToString("ddd d MMM yyyy HH:mm")</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Guests</span><strong>@b.NumberOfGuests</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Rental</span><span>@MoneyFormat.Egp(b.RentalAmount, b.Currency)</span>
+                </div>
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Platform commission (@((b.CommissionRate * 100).ToString("0.##"))%)</span>
+                    <span>- @MoneyFormat.Egp(Model.CommissionAmount, b.Currency)</span>
+                </div>
+                <hr />
+                <div class="d-flex justify-content-between">
+                    <strong>You receive</strong><strong>@MoneyFormat.Egp(Model.NetAmount, b.Currency)</strong>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h6">History</h2>
+        <ul class="list-group mb-3">
+            @foreach (var h in b.History)
+            {
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>@(h.OldStatus?.ToString() ?? "New") &rarr; @h.NewStatus @(h.Reason != null ? "(" + h.Reason + ")" : "")</span>
+                    <span class="sk-muted small">@EgyptTime.Format(h.ChangedAt)</span>
+                </li>
+            }
+        </ul>
+
+                @{
+            var penaltyPercent = (Model.PenaltyRate * 100).ToString("0.##");
+            var confirmText = "Cancel this booking? The guest is refunded in full and you will get a penalty of "
+                              + penaltyPercent + "% of the rental amount.";
+        }
+
+        @if (Model.CanCancel)
+        {
+            <div class="alert alert-warning">
+                If you cancel now, the guest is refunded in full, the dates stay blocked, and you get a penalty of
+                <strong>@penaltyPercent%</strong> (@MoneyFormat.Egp(Model.PenaltyAmount, b.Currency)).
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@b.Id">Payments</a>
+
+            @if (Model.CanCancel)
+            {
+                <form asp-action="Cancel" asp-route-id="@b.Id" method="post" data-sk-confirm="@confirmText">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
+                </form>
+            }
+
+            @if (b.Status == Sakan.DAL.Enums.Booking.BookingStatus.Completed)
+            {
+                <a class="btn btn-outline-danger" asp-controller="Reports" asp-action="NewClaim" asp-route-bookingId="@b.Id">Report damage</a>
+            }
+        </div>
     </div>
-}
-@if (Model.Status == Sakan.DAL.Enums.Booking.BookingStatus.Completed)
-{
-    <a class="btn btn-outline-danger" asp-controller="Reports" asp-action="NewClaim" asp-route-bookingId="@Model.Id">Report damage</a>
-}
+</div>

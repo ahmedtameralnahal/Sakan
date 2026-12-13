@@ -1,24 +1,45 @@
-@model List<Sakan.BLL.ModelVM.Bookings.BookingListItemVM>
-@using Sakan.BLL.Helper
+﻿@using Sakan.DAL.Enums.Booking
+@model List<Sakan.BLL.ModelVM.Bookings.HostBookingListItemVM>
 @{
-    ViewData["Title"] = "My bookings";
+    ViewData["Title"] = "Bookings";
+    var current = ViewBag.Status as BookingStatus?;
 }
-<partial name="_PageHeader" model="@("My bookings")" />
-@if (!Model.Any())
-{
-    <partial name="_EmptyState" model="@("No bookings for your properties.")" />
-}
-else
-{
-    <div class="list-group">
-        @foreach (var booking in Model)
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <partial name="_PageHeader" model='"Bookings"' />
+
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <a class="btn btn-sm @(current == null ? "btn-dark" : "btn-outline-secondary")" asp-action="Index">All</a>
+            @foreach (var s in Enum.GetValues<BookingStatus>())
+            {
+                <a class="btn btn-sm @(current == s ? "btn-dark" : "btn-outline-secondary")"
+                   asp-action="Index" asp-route-status="@s">@s</a>
+            }
+        </div>
+
+        @if (Model == null || !Model.Any())
         {
-            <a class="list-group-item list-group-item-action" asp-action="Details" asp-route-id="@booking.Id">
-                <div class="d-flex justify-between">
-                    <div><div class="fw-semibold">@booking.ListingTitle</div><div class="small sk-muted">@booking.GuestName · @EgyptTime.Format(booking.CheckIn)</div></div>
-                    <partial name="_StatusBadge" model="booking.Status.ToString()" />
-                </div>
-            </a>
+            <partial name="_EmptyState" model='"No bookings found."' />
+        }
+        else
+        {
+            foreach (var b in Model)
+            {
+                <a class="card mb-3 text-decoration-none text-reset" asp-action="Details" asp-route-id="@b.BookingId">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-1">
+                            <h2 class="h6 mb-0">@b.ListingTitle</h2>
+                            <partial name="_StatusBadge" model="b.Status.ToString()" />
+                        </div>
+                        <div class="mb-1">@b.GuestName</div>
+                        <div class="sk-muted small">
+                            @b.CheckIn.ToString("ddd d MMM yyyy") &rarr; @b.CheckOut.ToString("ddd d MMM yyyy")
+                        </div>
+                        <div class="mt-2"><strong>@MoneyFormat.Egp(b.RentalAmount, b.Currency)</strong></div>
+                    </div>
+                </a>
+            }
         }
     </div>
-}
+</div>

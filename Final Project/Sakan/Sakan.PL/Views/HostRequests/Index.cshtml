@@ -1,27 +1,72 @@
-@model List<Sakan.BLL.ModelVM.Bookings.BookingListItemVM>
-@using Sakan.BLL.Helper
+﻿@model List<Sakan.BLL.ModelVM.Bookings.HostRequestVM>
 @{
     ViewData["Title"] = "Booking requests";
 }
-<partial name="_PageHeader" model="@("Booking requests")" />
-@if (!Model.Any())
-{
-    <partial name="_EmptyState" model="@("No pending booking requests.")" />
-}
-else
-{
-    <div class="row g-3">
-        @foreach (var booking in Model)
+
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <partial name="_PageHeader" model='"Booking requests"' />
+
+        @if (Model == null || !Model.Any())
         {
-            <div class="col-md-6"><div class="card"><div class="card-body">
-                <div class="d-flex justify-content-between"><h2 class="h5">@booking.ListingTitle</h2><partial name="_StatusBadge" model="booking.Status.ToString()" /></div>
-                <p class="mb-1"><strong>@booking.GuestName</strong></p>
-                <p class="sk-muted small">@EgyptTime.Format(booking.CheckIn) → @EgyptTime.Format(booking.CheckOut)</p>
-                <div class="d-flex gap-2">
-                    <form asp-action="Accept" asp-route-id="@booking.Id" method="post">@Html.AntiForgeryToken()<button type="submit" class="btn btn-primary btn-sm">Accept</button></form>
-                    <form asp-action="Reject" asp-route-id="@booking.Id" method="post" data-sk-confirm="Reject this booking request?">@Html.AntiForgeryToken()<button type="submit" class="btn btn-outline-danger btn-sm">Reject</button></form>
+            <partial name="_EmptyState" model='"No pending requests right now."' />
+        }
+        else
+        {
+            foreach (var r in Model)
+            {
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h2 class="h6 mb-0">@r.ListingTitle</h2>
+                            @if (r.ExpiresAt.HasValue)
+                            {
+                                <span class="sk-status sk-status--attention"
+                                      data-sk-countdown="@DateTime.SpecifyKind(r.ExpiresAt.Value, DateTimeKind.Utc).ToString("o")">
+                                    Expires @EgyptTime.Format(r.ExpiresAt.Value)
+                                </span>
+                            }
+                        </div>
+
+                        <div class="mb-2">
+                            <a asp-controller="Profile" asp-action="Public" asp-route-id="@r.GuestId">@r.GuestName</a>
+                            @if (r.GuestVerified)
+                            {
+                                <i class="bi bi-patch-check-fill" title="Identity verified"></i>
+                            }
+                            @if (r.GuestRating.HasValue)
+                            {
+                                <span class="sk-muted small">&middot; @r.GuestRating.Value.ToString("0.0") rating</span>
+                            }
+                        </div>
+
+                        <div class="sk-muted small mb-2">
+                            @r.CheckIn.ToString("ddd d MMM yyyy") &rarr; @r.CheckOut.ToString("ddd d MMM yyyy")
+                            &middot; @r.NumberOfGuests guest(s)
+                        </div>
+
+                        <div class="mb-3"><strong>@MoneyFormat.Egp(r.RentalAmount, r.Currency)</strong></div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <form asp-action="Accept" asp-route-id="@r.BookingId" method="post"
+                                  data-sk-confirm="Accept this booking request?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-dark">Accept</button>
+                            </form>
+
+                            <form asp-action="Reject" asp-route-id="@r.BookingId" method="post"
+                                  data-sk-confirm="Reject this booking request?">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-outline-danger">Reject</button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
-            </div></div></div>
+            }
         }
     </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/host-requests.js" asp-append-version="true"></script>
 }

@@ -172,6 +172,57 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message);
             }
         }
+        public (bool Success, string Message, List<Booking> Data) GetPendingForHost(string hostId)
+        {
+            try
+            {
+                var now = DateTime.UtcNow;
+
+                var list = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Where(b => b.Status == BookingStatus.Pending
+                                && (b.ExpiresAt == null || b.ExpiresAt > now)
+                                && b.Listing.RentalUnit.Property.HostId == hostId)
+                    .OrderBy(b => b.ExpiresAt)
+                    .ToList();
+
+                return (true, "", list);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Booking>());
+            }
+        }
+        public (bool Success, string Message, List<Booking> Data, int TotalCount) SearchForHost(string hostId, BookingStatus? status, int page, int pageSize)
+        {
+            try
+            {
+                var query = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Where(b => b.Listing.RentalUnit.Property.HostId == hostId);
+
+                if (status.HasValue)
+                    query = query.Where(b => b.Status == status.Value);
+
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
+                var total = query.Count();
+                var list = query
+                    .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize)
+                    .ToList();
+
+                return (true, "", list, total);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Booking>(), 0);
+            }
+        }
         public (bool Success, string Message) Add(Booking booking)
         {
             try
