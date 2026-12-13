@@ -16,6 +16,7 @@ namespace Sakan.DAL.Repositories.Abstraction
 
         (bool Success, string Message) ChangeStatus(int bookingId, BookingStatus expectedOld, BookingStatus newStatus, string? changedById, string? reason, DateTime nowUtc);
         (bool Success, string Message) LockRentalUnit(int rentalUnitId);
+        (bool Success, string Message, List<int> Data) GetDueBookingIds(BookingStatus status, DateTime nowUtc);
         (bool Success, string Message) Add(Booking booking);
     }
 }

@@ -172,6 +172,30 @@ namespace Sakan.DAL.Repositories.Implementaion
                 return (false, "Database error: " + ex.Message);
             }
         }
+        public (bool Success, string Message, List<int> Data) GetDueBookingIds(BookingStatus status, DateTime nowUtc)
+        {
+            try
+            {
+                var query = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Where(b => b.Status == status);
+
+                query = status switch
+                {
+                    BookingStatus.Pending => query.Where(b => b.ExpiresAt != null && b.ExpiresAt <= nowUtc),
+                    BookingStatus.Confirmed => query.Where(b => b.CheckIn <= nowUtc),
+                    BookingStatus.CheckedIn => query.Where(b => b.CheckOut <= nowUtc),
+                    _ => query.Where(b => false)
+                };
+
+                var ids = query.OrderBy(b => b.Id).Select(b => b.Id).Take(200).ToList();
+                return (true, "", ids);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<int>());
+            }
+        }
         public (bool Success, string Message) Add(Booking booking)
         {
             try
