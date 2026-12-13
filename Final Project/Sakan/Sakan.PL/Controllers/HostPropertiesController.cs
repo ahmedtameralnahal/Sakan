@@ -1,10 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization; 
 using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.ModelVM.Hosting;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Constants;
 
-namespace Sakan.PL.Controllers
+namespace Sakan.PL.Controllers 
 {
     [Authorize(Roles = Roles.Host)]
     public class HostPropertiesController : UserBaseController
