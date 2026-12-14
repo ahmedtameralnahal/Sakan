@@ -16,5 +16,6 @@ namespace Sakan.DAL.Repositories.Abstraction
             PayoutStatus? status, PayoutType? type, string? hostQuery, int page, int pageSize);
         Task<int> CountByStatusAsync(PayoutStatus status);
         Task SaveChangesAsync();
+        void ClearTracking();   // drops every tracked entity so a failed item cannot leak into the next one
     }
 }

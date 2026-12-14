@@ -14,5 +14,6 @@ namespace Sakan.DAL.Repositories.Abstraction
             SecurityDepositStatus? status, int page, int pageSize);
         Task<int> CountByStatusAsync(SecurityDepositStatus status);
         Task SaveChangesAsync();
+        void ClearTracking();   // drops every tracked entity so a failed item cannot leak into the next one
     }
 }

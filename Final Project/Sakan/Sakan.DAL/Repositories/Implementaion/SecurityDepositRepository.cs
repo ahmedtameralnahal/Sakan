@@ -17,11 +17,14 @@ namespace Sakan.DAL.Repositories.Implementaion
         public async Task AddAsync(SecurityDeposit deposit) =>
             await _context.SecurityDeposits.AddAsync(deposit);
 
+        // Read-only snapshot (with the booking); the service re-loads each deposit by id before changing it.
         public Task<List<SecurityDeposit>> GetReleasableAsync(DateTime utcNow) =>
             _context.SecurityDeposits
+                .AsNoTracking()
                 .Include(d => d.Booking)
                 .Where(d => d.Status == SecurityDepositStatus.Authorized
                             && d.Booking.DamageWindowEndsAt <= utcNow)
+                .OrderBy(d => d.Id)
                 .ToListAsync();
 
         public Task<SecurityDeposit?> GetByIdAsync(int id) =>
@@ -43,5 +46,7 @@ namespace Sakan.DAL.Repositories.Implementaion
             _context.SecurityDeposits.CountAsync(d => d.Status == status);
 
         public Task SaveChangesAsync() => _context.SaveChangesAsync();
+
+        public void ClearTracking() => _context.ChangeTracker.Clear();
     }
 }
