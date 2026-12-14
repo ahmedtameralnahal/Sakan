@@ -23,40 +23,69 @@ namespace Sakan.BLL.Service.Implementation
 
         private async Task<(bool, string)> RunAsync()
         {
+            // Read-only snapshot of Pending + OnHold rental payouts that are due.
             var due = await _payouts.GetDueRentalPayoutsAsync(DateTime.UtcNow);
-            int paid = 0, held = 0;
 
-            foreach (var payout in due)
+            int paid = 0, held = 0, resumed = 0;
+            var failures = new List<string>();
+
+            foreach (var item in due)
             {
+                // Every payout starts from a clean tracker, so a failed one cannot leak into the next.
+                _payouts.ClearTracking();
+
                 using var tx = _tm.Begin();
                 try
                 {
-                    if (await _disputes.HasOpenDisputeAsync(payout.BookingId))
+                    var payout = await _payouts.GetByIdAsync(item.Id);
+                    if (payout is null
+                        || (payout.Status != PayoutStatus.Pending && payout.Status != PayoutStatus.OnHold))
                     {
-                        payout.Status = PayoutStatus.OnHold;
-                        await _payouts.SaveChangesAsync();
-                        tx.Commit();
-                        held++;
+                        tx.Rollback();   // changed since the snapshot (released from the Admin page, cancelled, ...)
                         continue;
                     }
+
+                    var wasOnHold = payout.Status == PayoutStatus.OnHold;
+
+                    if (await _disputes.HasOpenDisputeAsync(payout.BookingId))
+                    {
+                        if (!wasOnHold)
+                        {
+                            payout.Status = PayoutStatus.OnHold;
+                            await _payouts.SaveChangesAsync();
+                            held++;
+                        }
+                        tx.Commit();
+                        continue;
+                    }
+
+                    // The dispute is closed: put the payout back in the queue, then release it in the same transaction.
+                    if (wasOnHold) payout.Status = PayoutStatus.Pending;
 
                     var result = await _payoutService.ReleaseAsync(payout.Id, null);
                     if (!result.Success)
                     {
                         tx.Rollback();
-                        // stop: the failed entity is still tracked in this scope, the next run starts clean
-                        return (false, $"Stopped at payout #{payout.Id}: {result.Message} (paid {paid}, held {held})");
+                        failures.Add($"#{item.Id}: {result.Message}");
+                        continue;
                     }
+
                     tx.Commit();
                     paid++;
+                    if (wasOnHold) resumed++;
                 }
                 catch (Exception ex)
                 {
                     tx.Rollback();
-                    return (false, $"Payout #{payout.Id} failed: {ex.GetBaseException().Message} (paid {paid}, held {held})");
+                    failures.Add($"#{item.Id}: {ex.GetBaseException().Message}");
                 }
             }
-            return (true, $"Released {paid} payout(s), put {held} on hold.");
+
+            var message = $"Paid {paid} payout(s) ({resumed} resumed after a dispute), put {held} on hold, {failures.Count} failed.";
+            if (failures.Count > 0)
+                message += " Failures: " + string.Join(" | ", failures.Take(5));
+
+            return (failures.Count == 0, message);
         }
     }
 }

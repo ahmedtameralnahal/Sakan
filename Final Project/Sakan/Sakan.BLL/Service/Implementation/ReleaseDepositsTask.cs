@@ -23,33 +23,46 @@ namespace Sakan.BLL.Service.Implementation
 
         private async Task<(bool, string)> RunAsync()
         {
+            // Read-only snapshot: Authorized deposits whose damage window has ended.
             var list = await _deposits.GetReleasableAsync(DateTime.UtcNow);
-            int released = 0;
 
-            foreach (var deposit in list)
+            int released = 0, skipped = 0;
+            var failures = new List<string>();
+
+            foreach (var item in list)
             {
-                if (deposit.Booking.Status == BookingStatus.Cancelled) continue;
-                if (await _disputes.HasDepositBlockingDisputeAsync(deposit.BookingId)) continue;
+                if (item.Booking.Status == BookingStatus.Cancelled) { skipped++; continue; }
+                if (await _disputes.HasDepositBlockingDisputeAsync(item.BookingId)) { skipped++; continue; }
+
+                // Every deposit starts from a clean tracker, so a failed one cannot leak into the next.
+                _deposits.ClearTracking();
 
                 using var tx = _tm.Begin();
                 try
                 {
-                    var result = await _depositService.ReleaseAsync(deposit.Id, null);
+                    var result = await _depositService.ReleaseAsync(item.Id, null);
                     if (!result.Success)
                     {
                         tx.Rollback();
-                        return (false, $"Stopped at deposit #{deposit.Id}: {result.Message} (released {released})");
+                        failures.Add($"#{item.Id}: {result.Message}");
+                        continue;
                     }
+
                     tx.Commit();
                     released++;
                 }
                 catch (Exception ex)
                 {
                     tx.Rollback();
-                    return (false, $"Deposit #{deposit.Id} failed: {ex.GetBaseException().Message} (released {released})");
+                    failures.Add($"#{item.Id}: {ex.GetBaseException().Message}");
                 }
             }
-            return (true, $"Released {released} deposit(s).");
+
+            var message = $"Released {released} deposit(s), skipped {skipped}, {failures.Count} failed.";
+            if (failures.Count > 0)
+                message += " Failures: " + string.Join(" | ", failures.Take(5));
+
+            return (failures.Count == 0, message);
         }
     }
 }

@@ -24,11 +24,15 @@ namespace Sakan.DAL.Repositories.Implementaion
         public async Task AddAsync(HostPayout payout) =>
             await _context.HostPayouts.AddAsync(payout);
 
+        // Read-only snapshot: Pending and OnHold rental payouts whose release date has passed, oldest first.
+        // OnHold is included so a payout whose dispute has been closed can go back into the queue.
         public Task<List<HostPayout>> GetDueRentalPayoutsAsync(DateTime utcNow) =>
             _context.HostPayouts
+                .AsNoTracking()
                 .Where(p => p.PayoutType == PayoutType.RentalRelease
-                            && p.Status == PayoutStatus.Pending
+                            && (p.Status == PayoutStatus.Pending || p.Status == PayoutStatus.OnHold)
                             && p.ScheduledAt <= utcNow)
+                .OrderBy(p => p.ScheduledAt).ThenBy(p => p.Id)
                 .ToListAsync();
 
         public Task<HostPayout?> GetByIdAsync(int id) =>
@@ -64,5 +68,7 @@ namespace Sakan.DAL.Repositories.Implementaion
             _context.HostPayouts.CountAsync(p => p.Status == status);
 
         public Task SaveChangesAsync() => _context.SaveChangesAsync();
+
+        public void ClearTracking() => _context.ChangeTracker.Clear();
     }
 }
