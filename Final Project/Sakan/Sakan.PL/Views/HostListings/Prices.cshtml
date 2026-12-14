@@ -1,0 +1,75 @@
+﻿@using Sakan.BLL.Helper
+@using Sakan.BLL.ModelVM.Hosting
+@model HostListingPricesVM
+@{
+    ViewData["Title"] = "Listing prices";
+}
+
+<partial name="_PageHeader" model="@("Listing")" />
+<partial name="_ListingTabs" model="Model" />
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-header fw-semibold">Prices</div>
+            @if (!Model.Items.Any())
+            {
+                <div class="card-body"><partial name="EmptyState" model="@("No prices yet. Add at least one.")" /></div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Period</th><th>Price</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var p in Model.Items)
+                            {
+                                <tr>
+                                    <td>@p.Period</td>
+                                    <td>@MoneyFormat.Egp(p.Amount)</td>
+                                    <td class="text-end">
+                                        <form asp-action="DeletePrice" method="post" data-sk-confirm="Delete this price?">
+                                            <input type="hidden" name="listingId" value="@Model.ListingId" />
+                                            <input type="hidden" name="priceId" value="@p.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="card">
+            <div class="card-header fw-semibold">Add or change a price</div>
+            <div class="card-body">
+                <form asp-action="SavePrice" method="post">
+                    <input type="hidden" name="listingId" value="@Model.ListingId" />
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="period">Period</label>
+                            <select id="period" name="period" class="form-select" asp-items="@(new SelectList(Model.Periods))"></select>
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="price">Price (EGP)</label>
+                            <input id="price" name="price" type="number" step="any" min="0.01" class="form-control" required />
+                        </div>
+                    </div>
+                    <div class="form-text mt-2">
+                        The longest enabled period is used first. Example: with monthly and daily prices, 40 days
+                        are charged as one month plus 10 days. With a monthly price only, 40 days are rejected.
+                        Saving a period that already exists changes its price.
+                    </div>
+                    <button type="submit" class="btn btn-primary mt-3">Save price</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <partial name="_Checklist" model="Model.Checklist" />
+    </div>
+</div> 
+

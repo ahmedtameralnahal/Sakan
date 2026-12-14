@@ -1,0 +1,48 @@
+﻿@using Sakan.BLL.ModelVM.Hosting
+@model HostListingReviewVM
+@{
+    ViewData["Title"] = "Review and publish";
+}
+
+<partial name="_PageHeader" model="@("Listing")" />
+<partial name="_ListingTabs" model="Model" />
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header fw-semibold">Review and publish</div>
+            <div class="card-body">
+                @if (Model.Checklist.IsSuspended)
+                {
+                    <div class="alert alert-danger">This listing was suspended by the administration. You cannot publish it.</div>
+                }
+                else if (Model.CanUnpublish)
+                {
+                    <p>Your listing is <strong>published</strong> and guests can find it in Explore.</p>
+                    <p class="text-muted">Unpublishing hides it from search. Bookings that already exist are not affected.</p>
+                    <form asp-action="Unpublish" method="post" data-sk-confirm="Hide this listing from search?">
+                        <input type="hidden" name="listingId" value="@Model.ListingId" />
+                        <button type="submit" class="btn btn-outline-danger">Unpublish</button>
+                    </form>
+                }
+                else if (Model.Checklist.CanPublish)
+                {
+                    <p>Everything is ready. Publish the listing to show it in Explore.</p>
+                    <form asp-action="Publish" method="post" data-sk-confirm="Publish this listing?">
+                        <input type="hidden" name="listingId" value="@Model.ListingId" />
+                        <button type="submit" class="btn btn-primary">Publish</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-info">Finish the items in the checklist to enable publishing.</div>
+                    <button type="button" class="btn btn-primary" disabled>Publish</button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <partial name="_Checklist" model="Model.Checklist" />
+    </div>
+</div> 

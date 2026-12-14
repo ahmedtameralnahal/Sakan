@@ -1,94 +1,94 @@
-@model Sakan.BLL.ModelVM.Hosting.HostListingVM
-@using Sakan.DAL.Enums.ListingPrice
+@using Sakan.BLL.ModelVM.Hosting
+@model HostListingFormVM
 @{
-    ViewData["Title"] = "Manage listing";
+    ViewData["Title"] = "Listing";
 }
-<partial name="_PageHeader" model="@("Manage listing")" />
-<div class="row g-3">
+
+<partial name="_PageHeader" model="@("Listing")" />
+<partial name="_ListingTabs" model="Model" />
+
+<div class="row g-4">
     <div class="col-lg-8">
-        <form asp-action="Edit" method="post" class="card card-body mb-3">
-            @Html.AntiForgeryToken()
-            <input type="hidden" asp-for="Id" />
-            <div class="row g-3">
-                <div class="col-12"><label asp-for="Title" class="form-label"></label><input asp-for="Title" class="form-control" /></div>
-                <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="5"></textarea></div>
-                <div class="col-md-4"><label asp-for="SecurityDepositAmount" class="form-label"></label><input asp-for="SecurityDepositAmount" type="number" min="0" step="0.01" class="form-control" /></div>
-                <div class="col-md-4"><label asp-for="MinStayDays" class="form-label"></label><input asp-for="MinStayDays" type="number" min="1" class="form-control" /></div>
-                <div class="col-md-4"><label asp-for="MaxStayDays" class="form-label"></label><input asp-for="MaxStayDays" type="number" min="1" class="form-control" /></div>
-                <div class="col-12 form-check ms-2"><input asp-for="RequiresHostApproval" class="form-check-input" /><label asp-for="RequiresHostApproval" class="form-check-label">Require host approval</label></div>
-            </div>
-            <button type="submit" class="btn btn-primary mt-3">Save basics</button>
-        </form>
+        @if (!Model.Policies.Any())
+        {
+            <div class="alert alert-warning">There is no active cancellation policy yet. Ask the administration to activate one.</div>
+        }
 
-        <div class="card card-body mb-3">
-            <h2 class="h5">Pricing</h2>
-            @foreach (var price in Model.Prices)
-            {
-                <form asp-action="SavePrice" asp-route-id="@Model.Id" method="post" class="d-flex gap-2 mb-2">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="Period" value="@price.Period" />
-                    <input type="text" class="form-control" value="@price.Period" disabled />
-                    <input name="Price" type="number" min="0.01" step="0.01" value="@price.Price" class="form-control" />
-                    <button type="submit" class="btn btn-outline-primary">Save</button>
-                </form>
-            }
-            <form asp-action="SavePrice" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
-                @Html.AntiForgeryToken()
-                <select name="Period" asp-items="Html.GetEnumSelectList<PricingPeriod>()" class="form-select"></select>
-                <input name="Price" type="number" min="0.01" step="0.01" class="form-control" required />
-                <button type="submit" class="btn btn-outline-primary">Add</button>
-            </form>
-        </div>
+        <form asp-action="Edit" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="ListingId" />
+            <input type="hidden" asp-for="RentalUnitId" />
 
-        <div class="card card-body">
-            <h2 class="h5">Photos</h2>
-            <form asp-action="Images" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data" class="d-flex gap-2 mb-3">
-                @Html.AntiForgeryToken()
-                <input type="file" name="photo" accept="image/jpeg,image/png" class="form-control" required />
-                <button type="submit" class="btn btn-primary">Upload</button>
-            </form>
-            @if (!Model.Images.Any())
-            {
-                <partial name="_EmptyState" model="@("No photos uploaded.")" />
-            }
-            else
-            {
-                <div class="row g-2">
-                    @foreach (var image in Model.Images)
-                    {
-                        <div class="col-md-4">
-                            <div class="card"><img src="@Url.Action("Get", "ListingImages", new { id = image.Id })" class="card-img-top" alt="Listing photo" />
-                                <div class="card-body d-flex gap-2">
-                                    <form asp-action="SetPrimary" asp-route-id="@Model.Id" method="post"><input type="hidden" name="imageId" value="@image.Id" />@Html.AntiForgeryToken()<button type="submit" class="btn btn-sm btn-outline-primary">Primary</button></form>
-                                    <form asp-action="DeleteImage" asp-route-id="@Model.Id" method="post" data-sk-confirm="Delete this image?"><input type="hidden" name="imageId" value="@image.Id" />@Html.AntiForgeryToken()<button type="submit" class="btn btn-sm btn-outline-danger">Delete</button></form>
-                                </div>
-                            </div>
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="Title" class="form-label">Title</label>
+                        <input asp-for="Title" class="form-control" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="5"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="CancellationPolicyId" class="form-label">Cancellation policy</label>
+                            <select asp-for="CancellationPolicyId" asp-items="@(new SelectList(Model.Policies, "Id", "Name"))" class="form-select"></select>
+                            <span asp-validation-for="CancellationPolicyId" class="text-danger"></span>
                         </div>
-                    }
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="SecurityDepositAmount" class="form-label">Security deposit (EGP)</label>
+                            <input asp-for="SecurityDepositAmount" type="number" step="any" min="0" class="form-control" />
+                            <span asp-validation-for="SecurityDepositAmount" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label asp-for="MinStayDays" class="form-label">Minimum stay (nights)</label>
+                            <input asp-for="MinStayDays" type="number" min="1" class="form-control" />
+                            <span asp-validation-for="MinStayDays" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label asp-for="MaxStayDays" class="form-label">Maximum stay (nights)</label>
+                            <input asp-for="MaxStayDays" type="number" min="1" class="form-control" />
+                            <span asp-validation-for="MaxStayDays" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label asp-for="CheckInTime" class="form-label">Check-in time</label>
+                            <input asp-for="CheckInTime" type="time" class="form-control" />
+                            <span asp-validation-for="CheckInTime" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-6 col-md-3">
+                            <label asp-for="CheckOutTime" class="form-label">Check-out time</label>
+                            <input asp-for="CheckOutTime" type="time" class="form-control" />
+                            <span asp-validation-for="CheckOutTime" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="form-check mt-4">
+                        <input asp-for="RequiresHostApproval" class="form-check-input" />
+                        <label asp-for="RequiresHostApproval" class="form-check-label">I approve each booking request (otherwise it is confirmed instantly)</label>
+                    </div>
                 </div>
-            }
-        </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@(Model.ListingId == 0 ? "Save and continue" : "Save changes")</button>
+                <a class="btn btn-outline-secondary" asp-controller="HostProperties" asp-action="Index">Back to my properties</a>
+            </div>
+        </form>
     </div>
 
     <div class="col-lg-4">
-        <div class="card card-body sticky-top">
-            <h2 class="h5">Publish checklist</h2>
-            <ul class="list-unstyled">
-                <li>Property active: @(Model.PropertyActive ? "Yes" : "No")</li>
-                <li>Unit active: @(Model.UnitActive ? "Yes" : "No")</li>
-                <li>Primary photo: @(Model.HasPrimaryImage ? "Yes" : "No")</li>
-                <li>At least one price: @(Model.Prices.Any() ? "Yes" : "No")</li>
-                <li>Stay range valid: @(Model.MinStayDays >= 1 && Model.MaxStayDays >= Model.MinStayDays ? "Yes" : "No")</li>
-                <li>Cancellation policy: @(Model.HasCancellationPolicy ? "Yes" : "No")</li>
-            </ul>
-            @if (Model.Status == "Published")
-            {
-                <form asp-action="Unpublish" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<button type="submit" class="btn btn-outline-danger w-100">Unpublish</button></form>
-            }
-            else
-            {
-                <form asp-action="Publish" asp-route-id="@Model.Id" method="post">@Html.AntiForgeryToken()<button type="submit" class="btn btn-primary w-100">Publish</button></form>
-            }
-        </div>
+        @if (Model.ListingId > 0)
+        {
+            <partial name="_Checklist" model="Model.Checklist" />
+        }
     </div>
-</div>
+</div> 

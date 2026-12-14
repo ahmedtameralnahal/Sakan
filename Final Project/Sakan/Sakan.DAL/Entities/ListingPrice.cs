@@ -9,7 +9,7 @@ namespace Sakan.DAL.Entities
         public PricingPeriod PricingPeriod { get; set; }
         public decimal Price { get; set; }
 
-        // Navigation Properties
+        
         public Listing Listing { get; set; } = null!;
     }
-}
+} 

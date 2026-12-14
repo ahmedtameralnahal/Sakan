@@ -1,0 +1,22 @@
+﻿@using Sakan.BLL.ModelVM.Hosting
+@model ListingChecklistVM
+
+<div class="card sticky-lg-top">
+    <div class="card-header fw-semibold">Publish checklist</div>
+    <ul class="list-group list-group-flush">
+        @foreach (var item in Model.Items)
+        {
+            <li class="list-group-item d-flex gap-2">
+                <i class="bi @(item.Done ? "bi-check-circle-fill text-success" : "bi-circle text-muted")"></i>
+                <span>@item.Text</span>
+            </li>
+        }
+    </ul>
+    @if (Model.IsSuspended)
+    {
+        <div class="card-body">
+            <div class="alert alert-danger mb-0">This listing was suspended by the administration.</div>
+        </div>
+    }
+</div> 
+

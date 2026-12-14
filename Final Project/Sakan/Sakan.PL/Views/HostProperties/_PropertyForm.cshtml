@@ -1,0 +1,165 @@
+﻿@*  *@
+@using Sakan.BLL.ModelVM.Hosting
+@model HostPropertyFormVM
+
+<div class="card mb-4">
+    <div class="card-header fw-semibold">Basics</div>
+    <div class="card-body">
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label">Title</label>
+            <input asp-for="Title" class="form-control" />
+            <span asp-validation-for="Title" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label">Description</label>
+            <textarea asp-for="Description" class="form-control" rows="4"></textarea>
+            <span asp-validation-for="Description" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <label asp-for="PropertyType" class="form-label">Property type</label>
+                <select asp-for="PropertyType" asp-items="@(new SelectList(Model.PropertyTypes))" class="form-select">
+                    <option value="">Select...</option>
+                </select>
+                <span asp-validation-for="PropertyType" class="text-danger"></span>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label asp-for="RentalMode" class="form-label">Rental mode</label>
+                @if (Model.CanChangeRentalMode)
+                {
+                    <select asp-for="RentalMode" asp-items="@(new SelectList(Model.RentalModes))" class="form-select">
+                        <option value="">Select...</option>
+                    </select>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="RentalMode" />
+                    <input class="form-control" value="@Model.RentalMode" disabled />
+                    <div class="form-text">Locked: the property already has units.</div>
+                }
+                <div class="form-text">A hotel must be rented separate rooms.</div>
+                <span asp-validation-for="RentalMode" class="text-danger"></span>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label asp-for="GenderPreference" class="form-label">Gender preference</label>
+                @if (Model.CanChangeGender)
+                {
+                    <select asp-for="GenderPreference" asp-items="@(new SelectList(Model.Genders))" class="form-select">
+                        <option value="">No preference</option>
+                    </select>
+                }
+                else
+                {
+                    <input type="hidden" asp-for="GenderPreference" />
+                    <input class="form-control" value="@(string.IsNullOrEmpty(Model.GenderPreference) ? "No preference" : Model.GenderPreference)" disabled />
+                    <div class="form-text">Locked: there active bookings.</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header fw-semibold">Address</div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-6 col-md-4">
+                <label asp-for="Country" class="form-label">Country</label>
+                <input asp-for="Country" class="form-control" />
+                <span asp-validation-for="Country" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-4">
+                <label asp-for="Governorate" class="form-label">Governorate</label>
+                <input asp-for="Governorate" class="form-control" />
+                <span asp-validation-for="Governorate" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-4">
+                <label asp-for="City" class="form-label">City</label>
+                <input asp-for="City" class="form-control" />
+                <span asp-validation-for="City" class="text-danger"></span>
+            </div>
+
+            <div class="col-6 col-md-4">
+                <label asp-for="District" class="form-label">District</label>
+                <input asp-for="District" class="form-control" />
+            </div>
+
+            <div class="col-12 col-md-8">
+                <label asp-for="Street" class="form-label">Street</label>
+                <input asp-for="Street" class="form-control" />
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="BuildingNumber" class="form-label">Building</label>
+                <input asp-for="BuildingNumber" class="form-control" />
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="ApartmentNumber" class="form-label">Apartment</label>
+                <input asp-for="ApartmentNumber" class="form-control" />
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="FloorNumber" class="form-label">Floor</label>
+                <input asp-for="FloorNumber" type="number" class="form-control" />
+            </div>
+
+            <div class="col-6 col-md-3">
+                <label asp-for="PostalCode" class="form-label">Postal code</label>
+                <input asp-for="PostalCode" class="form-control" />
+            </div>
+
+            <div class="col-6">
+                <label asp-for="Latitude" class="form-label">Latitude</label>
+                <input asp-for="Latitude" type="number" step="any" class="form-control" />
+                <span asp-validation-for="Latitude" class="text-danger"></span>
+            </div>
+
+            <div class="col-6">
+                <label asp-for="Longitude" class="form-label">Longitude</label>
+                <input asp-for="Longitude" type="number" step="any" class="form-control" />
+                <span asp-validation-for="Longitude" class="text-danger"></span>
+            </div>
+
+            <div class="col-12">
+                <div class="form-text">Copy the coordinates from map. Guests only see the area before the booking is confirmed.</div>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="AdditionalDetails" class="form-label">Additional details</label>
+                <textarea asp-for="AdditionalDetails" class="form-control" rows="2"></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header fw-semibold">Building amenities</div>
+    <div class="card-body">
+        <p class="text-muted small">Pick what the whole building offers. Amenities inside unit.</p>
+
+        @foreach (var group in Model.Amenities.GroupBy(a => a.Category))
+        {
+            <h3 class="h6 mt-3">@group.Key</h3>
+            <div class="row g-2">
+                @foreach (var a in group)
+                {
+                    <div class="col-6 col-md-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="AmenityIds" value="@a.Id" id="am-@a.Id"
+                                   checked="@(Model.AmenityIds.Contains(a.Id) ? "checked" : null)" />
+                            <label class="form-check-label" for="am-@a.Id">@a.Name</label>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+

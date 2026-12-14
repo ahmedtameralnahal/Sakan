@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Sakan.BLL.ModelVM;
 using Sakan.BLL.Service.Abstraction;
 
 namespace Sakan.PL.Controllers
@@ -31,7 +32,19 @@ namespace Sakan.PL.Controllers
         [HttpGet]
         public IActionResult ForUser(string id)
         {
-            var result = _reviews.GetMine(id);
+            var result = _reviews.GetReceived(id);
+
+            if (!result.Success)
+            {
+                TempData["Error"] = result.Message;
+                return View(new UserReviewsVM());
+            }
+
+            if (result.Data == null)
+            {
+                return View(new UserReviewsVM());
+            }
+
             ViewData["UserId"] = id;
             return View(result.Data);
         }
@@ -39,7 +52,19 @@ namespace Sakan.PL.Controllers
         [HttpGet]
         public IActionResult Mine()
         {
-            var result = _reviews.GetMine(CurrentUserId);
+            var result = _reviews.GetReceived(CurrentUserId);
+
+            if (!result.Success)
+            {
+                TempData["Error"] = result.Message;
+                return View(new UserReviewsVM());
+            }
+
+            if (result.Data == null)
+            {
+                return View(new UserReviewsVM());
+            }
+
             return View(result.Data);
         }
     }

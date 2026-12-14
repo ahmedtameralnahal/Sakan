@@ -4,13 +4,23 @@
     ViewData["Title"] = "Earnings";
 }
 
-<h1 class="h4 mb-3">Earnings</h1>
+<partial name="_PageHeader" model='"Earnings"' />
+
+@if (TempData["Success"] is string ok)
+{
+    <div class="alert alert-success">@ok</div>
+}
+@if (TempData["Error"] is string err)
+{
+    <div class="alert alert-danger">@err</div>
+}
 
 @if (Model.OpenPenaltiesTotal > 0)
 {
     <div class="alert alert-warning">
         You have open penalties of @Model.OpenPenaltiesTotal.ToMoney(Model.Currency).
-        They will be deducted from your upcoming payouts.
+        They will be deducted from your upcoming payouts, so you can expect about
+        @Model.UpcomingAfterPenalties.ToMoney(Model.Currency) from what is pending.
     </div>
 }
 
@@ -49,13 +59,14 @@
     </div>
 </div>
 
+<h2 class="h5 mb-3">Payouts</h2>
 @if (!Model.Payouts.Any())
 {
     <partial name="_EmptyState" model='"No payouts yet."' />
 }
 else
 {
-    <div class="table-responsive">
+    <div class="table-responsive mb-4">
         <table class="table align-middle">
             <thead>
                 <tr>
@@ -73,14 +84,42 @@ else
                 @foreach (var p in Model.Payouts)
                 {
                     <tr>
-                        <td><a href="/Payments/ForBooking/@p.BookingId">#@p.BookingId</a></td>
-                        <td>@p.PayoutType</td>
+                        <td><a asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@p.BookingId">#@p.BookingId</a></td>
+                        <td>@DisplayHelper.HumanizeStatus(p.PayoutType)</td>
                         <td><partial name="_StatusBadge" model="p.Status" /></td>
                         <td class="text-end">@p.GrossAmount.ToMoney(p.Currency)</td>
                         <td class="text-end">@p.CommissionAmount.ToMoney(p.Currency)</td>
                         <td class="text-end">@p.PenaltyDeductionAmount.ToMoney(p.Currency)</td>
                         <td class="text-end">@p.NetAmount.ToMoney(p.Currency)</td>
                         <td>@EgyptTime.Format(p.ScheduledAtUtc)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (Model.OpenPenalties.Any())
+{
+    <h2 class="h5 mb-3">Open penalties</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Cancelled booking</th>
+                    <th>Date (Cairo)</th>
+                    <th class="text-end">Penalty</th>
+                    <th class="text-end">Remaining</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var pen in Model.OpenPenalties)
+                {
+                    <tr>
+                        <td><a asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@pen.BookingId">#@pen.BookingId</a></td>
+                        <td>@EgyptTime.Format(pen.CreatedAtUtc)</td>
+                        <td class="text-end">@pen.Amount.ToMoney(Model.Currency)</td>
+                        <td class="text-end">@pen.RemainingAmount.ToMoney(Model.Currency)</td>
                     </tr>
                 }
             </tbody>

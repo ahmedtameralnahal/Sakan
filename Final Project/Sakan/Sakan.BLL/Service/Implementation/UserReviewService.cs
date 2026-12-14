@@ -65,5 +65,38 @@ namespace Sakan.BLL.Service.Implementation
             try { _db.SaveChanges(); return (true, "Review submitted."); }
             catch (DbUpdateException) { return (false, "Review submission conflicted. Please refresh."); }
         }
+
+        public (bool Success, string Message, UserReviewsVM? Data) GetReceived(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId)) return (false, "User id is required.", null);
+
+            var rows = _db.UserReviews.AsNoTracking()
+                .Where(r => r.RevieweeId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .Select(r => new { r.Id, r.Rating, r.Comment, r.CreatedAt, r.Reviewer.DisplayName, r.Reviewer.FullName })
+                .ToList();
+
+            var items = rows.Select(r => new UserReviewItemVM
+            {
+                Id = r.Id,
+                Rating = r.Rating,
+                Comment = r.Comment,
+                CreatedAt = r.CreatedAt,
+                ReviewerName = string.IsNullOrWhiteSpace(r.DisplayName) ? r.FullName : r.DisplayName
+            }).ToList();
+
+            var vm = new UserReviewsVM
+            {
+                Items = items,
+                Rating = items.Count == 0
+                    ? new RatingVM { Count = 0 }
+                    : new RatingVM { Average = items.Average(i => i.Rating), Count = items.Count }
+            };
+
+            return (true, "", vm);
+        }
     }
 }
+        
+    
+

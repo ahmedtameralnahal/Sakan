@@ -9,10 +9,15 @@ namespace Sakan.BLL.Service.Implementation
     {
         private readonly IFinanceBookingRepository _bookings;
         private readonly IFinancialTransactionRepository _txs;
+        private readonly IPaymentAuthorizationRepository _auth;
+        private readonly ISecurityDepositRepository _deposits;
+        private readonly IHostPayoutRepository _payouts;
 
-        public BookingPaymentsService(IFinanceBookingRepository bookings, IFinancialTransactionRepository txs)
+        public BookingPaymentsService(IFinanceBookingRepository bookings, IFinancialTransactionRepository txs,
+            IPaymentAuthorizationRepository auth, ISecurityDepositRepository deposits,
+            IHostPayoutRepository payouts)
         {
-            _bookings = bookings; _txs = txs;
+            _bookings = bookings; _txs = txs; _auth = auth; _deposits = deposits; _payouts = payouts;
         }
 
         private static readonly Dictionary<TransactionType, string> Labels = new()
@@ -47,10 +52,29 @@ namespace Sakan.BLL.Service.Implementation
                     ? txs.Where(t => !HostSide.Contains(t.TransactionType) || t.TransactionType == TransactionType.SecurityCapture)
                     : txs.Where(t => HostSide.Contains(t.TransactionType));
 
+            var auth = await _auth.GetByBookingIdAsync(bookingId);
+            var deposit = await _deposits.GetByBookingIdAsync(bookingId);
+            var payout = await _payouts.GetByBookingAndTypeAsync(bookingId, PayoutType.RentalRelease);
+            var showHost = (isAdmin || isHost) && payout is not null;
+
             return new BookingPaymentsVM
             {
                 BookingId = bookingId,
                 IsAdmin = isAdmin,
+                Summary = new BookingPaymentSummaryVM
+                {
+                    Currency = info.Currency,
+                    BookingStatus = info.Status.ToString(),
+                    RentalAmount = info.RentalAmount,
+                    SecurityDepositAmount = info.SecurityDepositAmount,
+                    TotalAmount = info.TotalAmount,
+                    AuthorizationStatus = auth?.Status.ToString(),
+                    DepositStatus = deposit?.Status.ToString(),
+                    ShowHostSide = showHost,
+                    PayoutStatus = showHost ? payout!.Status.ToString() : null,
+                    CommissionAmount = showHost ? payout!.CommissionAmount : 0,
+                    HostNetAmount = showHost ? payout!.NetAmount : 0
+                },
                 Rows = visible.OrderBy(t => t.CreatedAt).Select(t => new PaymentRowVM
                 {
                     CreatedAtUtc = t.CreatedAt,

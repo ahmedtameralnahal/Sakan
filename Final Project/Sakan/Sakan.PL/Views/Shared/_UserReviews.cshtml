@@ -1,0 +1,32 @@
+﻿@model Sakan.BLL.ModelVM.UserReviewsVM
+@using Sakan.BLL.Helper
+<div class="card mb-3">
+    <div class="card-body">
+        <partial name="_StarRating" model="Model.Rating" />
+    </div>
+</div>
+@if (Model.Items.Count == 0)
+{
+    <partial name="_EmptyState" model="@("No reviews yet.")" />
+}
+else
+{
+    <div class="d-flex flex-column gap-2">
+        @foreach (var review in Model.Items)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <strong>@review.ReviewerName</strong>
+                        <span>@review.Rating / 5</span>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(review.Comment))
+                    {
+                        <p class="mt-2 mb-1">@review.Comment</p>
+                    }
+                    <p class="small sk-muted mb-0">@EgyptTime.Format(review.CreatedAt)</p>
+                </div>
+            </div>
+        }
+    </div>
+}
