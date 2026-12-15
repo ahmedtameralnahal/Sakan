@@ -11,8 +11,6 @@ namespace Sakan.BLL
         public static IServiceCollection AddBusinessLogic(this IServiceCollection services)
         {
             // ----- M1 -----
-            services.AddScoped<MaintenanceSmokeTask>();
-            services.AddScoped<IMaintenanceTask, MaintenanceSmokeTask>();
             services.AddScoped<IAuditService, AuditService>();
             services.AddScoped<IFileStorageService, FileStorageService>();
             services.AddScoped<IAuthService, AuthService>();
@@ -29,14 +27,15 @@ namespace Sakan.BLL
             services.AddScoped<IAmenityService, AmenityService>();
             services.AddScoped<ICancellationPolicyService, CancellationPolicyService>();
             services.AddScoped<IPropertyService, PropertyService>();
-            services.AddScoped<IHostHostingService, HostHostingService>();
             services.AddScoped<IPropertiesStatsService, PropertiesStatsService>();
             services.AddScoped<IRefundRuleService, RefundRuleService>();
             services.AddScoped<IAddressService, AddressService>();
             services.AddScoped<IExploreService, ExploreService>();
+            services.AddScoped<IListingDetailsService, ListingDetailsService>();
             services.AddScoped<IListingImageService, ListingImageService>();
             services.AddScoped<IHostPropertyService, HostPropertyService>();
             services.AddScoped<IHostUnitService, HostUnitService>();
+            services.AddScoped<IHostListingService, HostListingService>();
             
 
 
@@ -49,11 +48,13 @@ namespace Sakan.BLL
             services.AddScoped<IPricingService, PricingService>();
             services.AddScoped<IAvailabilityService, AvailabilityService>();
             services.AddScoped<IBookingCommandService, BookingCommandService>();
+            services.AddScoped<IBookingInstallmentService, BookingInstallmentService>();
             services.AddScoped<ITripsService, TripsService>();
             services.AddScoped<BookingStateMachine>();
-            services.AddScoped<IHostBookingService, HostBookingService>();
             services.AddScoped<ExpirePendingBookingsTask>();
             services.AddScoped<IMaintenanceTask, ExpirePendingBookingsTask>();
+            services.AddScoped<ProcessBookingInstallmentsTask>();
+            services.AddScoped<IMaintenanceTask, ProcessBookingInstallmentsTask>();
             services.AddScoped<StartStaysTask>();
             services.AddScoped<IMaintenanceTask, StartStaysTask>();
             services.AddScoped<CompleteStaysTask>();

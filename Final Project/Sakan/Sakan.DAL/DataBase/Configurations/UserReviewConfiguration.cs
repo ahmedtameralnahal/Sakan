@@ -28,7 +28,7 @@ namespace Sakan.DAL.DataBase.Configurations
             builder.ToTable(t => t.HasCheckConstraint("CK_UserReview_Rating", "[Rating] BETWEEN 1 AND 5"));
 
             builder.HasOne(r => r.Booking)
-                   .WithMany()
+                   .WithMany(b => b.UserReviews)
                    .HasForeignKey(r => r.BookingId)
                    .OnDelete(DeleteBehavior.Restrict);
 

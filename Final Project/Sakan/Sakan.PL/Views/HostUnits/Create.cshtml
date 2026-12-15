@@ -1,21 +1,13 @@
-@model Sakan.BLL.ModelVM.Hosting.HostUnitVM
-@using Sakan.DAL.Enums.RentalUnit
+@model Sakan.BLL.ModelVM.Hosting.HostUnitFormVM
 @{
     ViewData["Title"] = "Add unit";
 }
 <partial name="_PageHeader" model="@("Add unit")" />
-<form asp-action="Create" method="post" class="card card-body">
-    @Html.AntiForgeryToken()<input type="hidden" asp-for="PropertyId" />
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="PropertyId" />
     <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
-    <div class="row g-3">
-        <div class="col-md-6"><label asp-for="Name" class="form-label"></label><input asp-for="Name" class="form-control" /></div>
-        <div class="col-md-6"><label asp-for="UnitType" class="form-label"></label><select asp-for="UnitType" asp-items="Html.GetEnumSelectList<UnitType>()" class="form-select"></select></div>
-        <div class="col-md-3"><label asp-for="MaxGuests" class="form-label"></label><input asp-for="MaxGuests" type="number" min="1" class="form-control" /></div>
-        <div class="col-md-3"><label asp-for="Bedrooms" class="form-label"></label><input asp-for="Bedrooms" type="number" min="0" class="form-control" /></div>
-        <div class="col-md-3"><label asp-for="Bathrooms" class="form-label"></label><input asp-for="Bathrooms" type="number" min="0" class="form-control" /></div>
-        <div class="col-md-3"><label asp-for="FurnishingStatus" class="form-label"></label><select asp-for="FurnishingStatus" asp-items="Html.GetEnumSelectList<FurnishingStatus>()" class="form-select"></select></div>
-        <div class="col-12"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="4"></textarea></div>
-    </div>
-    <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">Save</button><a asp-controller="HostProperties" asp-action="Details" asp-route-id="@Model.PropertyId" class="btn btn-outline-secondary">Cancel</a></div>
+    <partial name="_UnitForm" model="Model" />
+    <div class="d-flex gap-2 mt-4"><button type="submit" class="btn btn-primary">Save unit</button><a asp-controller="HostProperties" asp-action="Details" asp-route-id="@Model.PropertyId" class="btn btn-outline-secondary">Cancel</a></div>
 </form>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

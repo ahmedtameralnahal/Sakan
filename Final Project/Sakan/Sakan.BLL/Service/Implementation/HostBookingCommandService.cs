@@ -43,9 +43,46 @@ namespace Sakan.BLL.Service.Implementation
             if (!owned.Success || owned.Data == null)
                 return (false, owned.Message);
 
+            var booking = owned.Data;
+            var listing = _listings.GetById(booking.ListingId);
+            if (!listing.Success || listing.Data == null)
+                return (false, "Listing not found.");
+
             using var tx = _transactions.Begin();
             try
             {
+                var lockResult = _bookings.LockRentalUnit(listing.Data.RentalUnitId);
+                if (!lockResult.Success)
+                {
+                    tx.Rollback();
+                    return (false, lockResult.Message);
+                }
+
+                var conflict = _bookings.HasConfirmedConflict(
+                    listing.Data.RentalUnitId, booking.CheckIn, booking.CheckOut, booking.Id);
+                if (!conflict.Success)
+                {
+                    tx.Rollback();
+                    return (false, conflict.Message);
+                }
+                if (conflict.Data)
+                {
+                    tx.Rollback();
+                    return (false, "These dates are already confirmed for another booking.");
+                }
+
+                var blockConflict = _blocks.HasOverlap(listing.Data.RentalUnitId, booking.CheckIn, booking.CheckOut);
+                if (!blockConflict.Success)
+                {
+                    tx.Rollback();
+                    return (false, blockConflict.Message);
+                }
+                if (blockConflict.Data)
+                {
+                    tx.Rollback();
+                    return (false, "These dates are blocked and cannot be accepted.");
+                }
+
                 var transition = _stateMachine.Transition(bookingId, BookingStatus.Confirmed, hostId, "Accepted by host");
                 if (!transition.Success)
                 {

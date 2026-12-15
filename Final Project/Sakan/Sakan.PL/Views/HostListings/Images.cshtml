@@ -13,6 +13,7 @@
             <div class="card-header fw-semibold">Upload photos</div>
             <div class="card-body">
                 <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
                     <input type="hidden" name="listingId" value="@Model.ListingId" />
                     <input type="file" name="files" class="form-control" accept=".jpg,.jpeg,.png" multiple required />
                     <div class="form-text">JPG or PNG, up to 5 MB each. The first photo becomes the main photo.</div>
@@ -23,7 +24,7 @@
 
         @if (!Model.Items.Any())
         {
-            <partial name="EmptyState" model="@("No photos yet.")" />
+            <partial name="_EmptyState" model="@("No photos yet.")" />
         }
         else
         {
@@ -42,24 +43,28 @@
                                     @if (!image.IsPrimary)
                                     {
                                         <form asp-action="SetPrimary" method="post">
+                                            @Html.AntiForgeryToken()
                                             <input type="hidden" name="listingId" value="@Model.ListingId" />
                                             <input type="hidden" name="imageId" value="@image.Id" />
                                             <button type="submit" class="btn btn-sm btn-outline-primary">Make main</button>
                                         </form>
                                     }
                                     <form asp-action="Move" method="post">
+                                        @Html.AntiForgeryToken()
                                         <input type="hidden" name="listingId" value="@Model.ListingId" />
                                         <input type="hidden" name="imageId" value="@image.Id" />
                                         <input type="hidden" name="up" value="true" />
                                         <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Move earlier"><i class="bi bi-arrow-up"></i></button>
                                     </form>
                                     <form asp-action="Move" method="post">
+                                        @Html.AntiForgeryToken()
                                         <input type="hidden" name="listingId" value="@Model.ListingId" />
                                         <input type="hidden" name="imageId" value="@image.Id" />
                                         <input type="hidden" name="up" value="false" />
                                         <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="Move later"><i class="bi bi-arrow-down"></i></button>
                                     </form>
                                     <form asp-action="DeleteImage" method="post" data-sk-confirm="Delete this photo?">
+                                        @Html.AntiForgeryToken()
                                         <input type="hidden" name="listingId" value="@Model.ListingId" />
                                         <input type="hidden" name="imageId" value="@image.Id" />
                                         <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
@@ -74,6 +79,6 @@
     </div>
 
     <div class="col-lg-4">
-        <partial name="_Checklist" model="Model.Checklist" />
+        <partial name="_CheckList" model="Model.Checklist" />
     </div>
-</div> 
+</div>

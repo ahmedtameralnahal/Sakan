@@ -12,18 +12,27 @@ namespace Sakan.BLL.Service.Implementation
         private readonly IApplicationUserRepo _users;
         private readonly IIdentityVerificationRepo _verifications;
         private readonly IAuditLogRepo _logs;
-
-        // When the other modules deliver their GetStats() services, inject them here
-        // (IPropertiesStatsService, IBookingsStatsService, IFinanceStatsService, ITrustStatsService).
+        private readonly IPropertiesStatsService _properties;
+        private readonly IBookingsStatsService _bookings;
+        private readonly IFinanceStatsService _finance;
+        private readonly ITrustStatsService _trust;
 
         public DashboardService(
             IApplicationUserRepo users,
             IIdentityVerificationRepo verifications,
-            IAuditLogRepo logs)
+            IAuditLogRepo logs,
+            IPropertiesStatsService properties,
+            IBookingsStatsService bookings,
+            IFinanceStatsService finance,
+            ITrustStatsService trust)
         {
             _users = users;
             _verifications = verifications;
             _logs = logs;
+            _properties = properties;
+            _bookings = bookings;
+            _finance = finance;
+            _trust = trust;
         }
 
         public (bool Success, string Message, DashboardVM Data) Get()
@@ -35,13 +44,14 @@ namespace Sakan.BLL.Service.Implementation
             var (pendingOk, _, _, pending) = _verifications.GetPaged(VStatus.Pending, 1, 1);
             var (logsOk, _, recent, totalLogs) = _logs.GetPaged(null, null, null, null, 1, 5);
 
-            vm.Cards.Add(new StatItem { Label = "Users", Value = usersOk ? totalUsers.ToString() : "-", Url = "/AdminUsers" });
-            vm.Cards.Add(new StatItem { Label = "Active users", Value = activeOk ? activeUsers.ToString() : "-", Url = "/AdminUsers?isActive=true" });
-            vm.Cards.Add(new StatItem { Label = "Pending verifications", Value = pendingOk ? pending.ToString() : "-", Url = "/AdminVerifications?status=Pending" });
-            vm.Cards.Add(new StatItem { Label = "Audit entries", Value = logsOk ? totalLogs.ToString() : "-", Url = "/AdminAuditLog" });
-
-            // Add the cards of the other modules here, one line each, for example:
-            // vm.Cards.AddRange(_properties.GetStats());
+            vm.Cards.Add(new StatItem { Label = "Users", Value = usersOk ? totalUsers.ToString("N0") : "-", Url = "/AdminUsers" });
+            vm.Cards.Add(new StatItem { Label = "Active users", Value = activeOk ? activeUsers.ToString("N0") : "-", Url = "/AdminUsers?isActive=true" });
+            vm.Cards.Add(new StatItem { Label = "Pending verifications", Value = pendingOk ? pending.ToString("N0") : "-", Url = "/AdminVerifications?status=Pending" });
+            vm.Cards.Add(new StatItem { Label = "Audit entries", Value = logsOk ? totalLogs.ToString("N0") : "-", Url = "/AdminAuditLog" });
+            vm.Cards.AddRange(_properties.GetStats());
+            vm.Cards.AddRange(_bookings.GetStats());
+            vm.Cards.AddRange(_finance.GetStats());
+            vm.Cards.AddRange(_trust.GetStats());
 
             if (logsOk)
             {

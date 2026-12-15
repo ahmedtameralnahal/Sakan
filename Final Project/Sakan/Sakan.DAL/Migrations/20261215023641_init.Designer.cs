@@ -12,15 +12,15 @@ using Sakan.DAL.DataBase;
 namespace Sakan.DAL.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261209003453_AddPaymentMethodLast4AndBrand")]
-    partial class AddPaymentMethodLast4AndBrand
+    [Migration("20261215023641_init")]
+    partial class init
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);

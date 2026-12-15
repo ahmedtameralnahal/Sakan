@@ -21,6 +21,17 @@ namespace Sakan.BLL.Service.Implementation
             _address = address;
         }
 
+        public Task<int> GetUnreadCount(string userId)
+        {
+            if (string.IsNullOrWhiteSpace(userId))
+                return Task.FromResult(0);
+
+            return _context.Messages.CountAsync(m => !m.IsRead
+                && m.SenderId != userId
+                && (m.Conversation.Booking.GuestId == userId
+                    || m.Conversation.Booking.Listing.RentalUnit.Property.HostId == userId));
+        }
+
         public async Task<(bool Success, string Message, List<ConversationCardVM>? Data)> GetConversations(string userId)
         {
             if (string.IsNullOrWhiteSpace(userId))
@@ -49,6 +60,7 @@ namespace Sakan.BLL.Service.Implementation
                     {
                         BookingId = c.BookingId,
                         IsHost = isHost,
+                        BookingStatus = c.Booking.Status,
                         ListingTitle = c.Booking.Listing.Title,
                         OtherPartyName = NameOf(other),
                         LastMessage = last?.Content,
@@ -84,6 +96,7 @@ namespace Sakan.BLL.Service.Implementation
             {
                 BookingId = booking.Id,
                 IsHost = isHost,
+                BookingStatus = booking.Status,
                 ListingTitle = booking.Listing.Title,
                 OtherPartyName = NameOf(other),
                 Messages = (booking.Conversation?.Messages ?? new List<Message>())
@@ -154,6 +167,9 @@ namespace Sakan.BLL.Service.Implementation
             var isHost = booking.Listing.RentalUnit.Property.HostId == userId;
             if (booking.GuestId != userId && !isHost)
                 return (false, "You are not part of this booking");
+
+            if (booking.Status is not (BookingStatus.Pending or BookingStatus.Confirmed or BookingStatus.CheckedIn))
+                return (false, "Messaging is closed because this booking has ended.");
 
             var (created, message, conversationId) = await _conversations.CreateForBooking(bookingId);
             if (!created || !conversationId.HasValue)

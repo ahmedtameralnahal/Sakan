@@ -142,13 +142,7 @@ namespace Sakan.BLL.Service.Implementation
             if (!found || method == null || method.UserId != userId || !method.IsActive)
                 return (false, "Payment method not found.");
 
-            if (method.Balance + amount > MaxBalance)
-                return (false, "The balance cannot be more than 100,000 EGP.");
-
-            method.Balance += amount;
-
-            var updated = _repo.Update(method);
-            return updated.Success ? (true, "Balance updated.") : updated;
+            return _repo.AdjustBalance(id, amount, MaxBalance);
         }
 
         private static PaymentMethodVM ToVM(PaymentMethod m)

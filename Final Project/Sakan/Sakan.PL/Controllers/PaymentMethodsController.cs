@@ -1,9 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Constants;
 
 namespace Sakan.PL.Controllers
 {
+    [Authorize(Roles = Roles.Guest)]
     public class PaymentMethodsController : UserBaseController
     {
         private readonly IMyPaymentMethodService _service;
@@ -13,8 +16,10 @@ namespace Sakan.PL.Controllers
             _service = service;
         }
 
-        public IActionResult Index()
+        public IActionResult Index(string? returnUrl = null, int? focusPaymentMethodId = null)
         {
+            ViewData["ReturnUrl"] = Url.IsLocalUrl(returnUrl) ? returnUrl : null;
+            ViewData["FocusPaymentMethodId"] = focusPaymentMethodId;
             var (ok, message, list) = _service.GetMine(CurrentUserId);
             if (!ok)
                 TempData["Error"] = message;
@@ -78,11 +83,18 @@ namespace Sakan.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult TopUp(int id, decimal amount)
+        public IActionResult TopUp(int id, decimal amount, string? returnUrl = null)
         {
             var (ok, message) = _service.TopUp(CurrentUserId, id, amount);
             TempData[ok ? "Success" : "Error"] = message;
-            return RedirectToAction(nameof(Index));
+
+            if (ok && !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
+                return LocalRedirect(returnUrl);
+
+            return RedirectToAction(nameof(Index), new
+            {
+                returnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl : null
+            });
         }
     }
 }

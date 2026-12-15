@@ -4,6 +4,7 @@ using Sakan.BLL.ModelVM.Explore;
 using Sakan.BLL.ModelVM.Profiles;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Enums.ApplicationUser;
 using Sakan.DAL.Enums.ListingPrice;
 using Sakan.DAL.Enums.Property;
 using Sakan.DAL.Repositories.Abstraction;
@@ -188,8 +189,13 @@ namespace Sakan.BLL.Service.Implementation
                 {
                     if (!eligibility.Data.CanBook)
                         vm.BlockedReason = "Your account cannot make bookings right now.";
-                    else if (property.GenderPreference != null && !eligibility.Data.IsIdentityVerified)
-                        vm.BlockedReason = "This listing needs verified account. Verify your identity from your profile.";
+                    else if (property.GenderPreference.HasValue && !eligibility.Data.IsIdentityVerified)
+                        vm.BlockedReason = "This listing needs a verified identity. Verify your identity from your profile.";
+                    else if (property.GenderPreference.HasValue
+                        && eligibility.Data.Gender != (property.GenderPreference.Value == GenderPreference.MaleOnly ? Gender.Male : Gender.Female))
+                        vm.BlockedReason = property.GenderPreference.Value == GenderPreference.MaleOnly
+                            ? "This listing is available to men only."
+                            : "This listing is available to women only.";
                 }
             }
 
@@ -216,6 +222,11 @@ namespace Sakan.BLL.Service.Implementation
 
             var inUtc = EgyptTime.ToUtc(vm.CheckIn.Value + listing.CheckInTime.ToTimeSpan());
             var outUtc = EgyptTime.ToUtc(vm.CheckOut.Value + listing.CheckOutTime.ToTimeSpan());
+            if (inUtc <= DateTime.UtcNow)
+            {
+                vm.QuoteMessage = "The listing's check-in time has already passed for this date.";
+                return;
+            }
 
             var availability = await _availability.IsAvailable(unitId, inUtc, outUtc);
             vm.IsAvailable = availability.Success ? availability.Data : (bool?)null;
@@ -226,7 +237,7 @@ namespace Sakan.BLL.Service.Implementation
                 return;
             }
 
-            var quote = await _pricing.Quote(listing.Id, inUtc, outUtc);
+            var quote = await _pricing.Quote(listing.Id, vm.CheckIn.Value, vm.CheckOut.Value);
             if (quote.Success && quote.Data != null)
                 vm.Quote = quote.Data;
             else

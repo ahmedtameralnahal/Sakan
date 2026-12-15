@@ -27,7 +27,7 @@ namespace Sakan.DAL.DataBase.Configurations
 
             builder.HasIndex(x => x.BookingId).IsUnique();
 
-            builder.HasOne(x => x.Booking).WithOne().HasForeignKey<SecurityDeposit>(x => x.BookingId)
+            builder.HasOne(x => x.Booking).WithOne(b => b.SecurityDeposit).HasForeignKey<SecurityDeposit>(x => x.BookingId)
                 .OnDelete(DeleteBehavior.Restrict);
         }
     }

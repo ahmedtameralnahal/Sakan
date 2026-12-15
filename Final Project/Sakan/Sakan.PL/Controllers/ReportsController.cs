@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.ModelVM.Trust;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Constants;
 using Sakan.DAL.Enums.Dispute;
 
 namespace Sakan.PL.Controllers
 {
+    [Authorize(Roles = Roles.Guest + "," + Roles.Host)]
     public class ReportsController : UserBaseController
     {
         private readonly IUserTrustService _trust;
@@ -34,6 +37,7 @@ namespace Sakan.PL.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            result.Data.IsHostView = User.IsInRole(Roles.Host);
             return View(result.Data);
         }
 

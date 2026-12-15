@@ -16,6 +16,11 @@ namespace Sakan.BLL.ModelVM.Bookings
         public int? MinStayDays { get; set; }
         public int? MaxStayDays { get; set; }
         public bool RequiresHostApproval { get; set; }
+        public int RentalUnitId { get; set; }
+        public int MaxGuests { get; set; }
+        public bool IsUnitActive { get; set; }
+        public TimeOnly CheckInTime { get; set; }
+        public TimeOnly CheckOutTime { get; set; }
         public string UnitName { get; set; } = string.Empty;
         public string PolicyName { get; set; } = string.Empty;
         public string HostId { get; set; } = string.Empty;

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Sakan.BLL.Helper;
 using Sakan.BLL.ModelVM.Bookings;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Constants;
@@ -41,7 +42,7 @@ namespace Sakan.PL.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Add(int rentalUnitId, DateTime startUtc, DateTime endUtc, string reason)
+        public IActionResult Add(int rentalUnitId, DateTime startCairo, DateTime endCairo, string reason)
         {
             if (string.IsNullOrWhiteSpace(reason))
             {
@@ -49,9 +50,14 @@ namespace Sakan.PL.Controllers
                 return RedirectToAction(nameof(Index), new { rentalUnitId });
             }
 
-            startUtc = DateTime.SpecifyKind(startUtc, DateTimeKind.Utc);
-            endUtc = DateTime.SpecifyKind(endUtc, DateTimeKind.Utc);
+            if (startCairo == DateTime.MinValue || endCairo == DateTime.MinValue || endCairo <= startCairo)
+            {
+                TempData["Error"] = "End date must be after start date.";
+                return RedirectToAction(nameof(Index), new { rentalUnitId });
+            }
 
+            var startUtc = EgyptTime.ToUtc(startCairo);
+            var endUtc = EgyptTime.ToUtc(endCairo);
             if (endUtc <= startUtc)
             {
                 TempData["Error"] = "End date must be after start date.";

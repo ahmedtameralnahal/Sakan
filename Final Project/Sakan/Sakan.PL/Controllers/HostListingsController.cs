@@ -9,88 +9,168 @@ namespace Sakan.PL.Controllers
     [Authorize(Roles = Roles.Host)]
     public class HostListingsController : UserBaseController
     {
-        private readonly IHostHostingService _hosting;
-        public HostListingsController(IHostHostingService hosting) => _hosting = hosting;
+        private readonly IHostListingService _listings;
+
+        public HostListingsController(IHostListingService listings) => _listings = listings;
 
         [HttpGet]
-        public IActionResult Edit(int id)
+        public IActionResult Edit(int unitId)
         {
-            var result = _hosting.GetListing(CurrentUserId, id);
+            var result = _listings.GetForEdit(unitId, CurrentUserId);
             if (!result.Success || result.Data == null)
             {
                 TempData["Error"] = result.Message;
                 return RedirectToAction("Index", "HostProperties");
             }
+
             return View(result.Data);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Edit(HostListingVM vm)
+        public IActionResult Edit(HostListingFormVM model)
         {
-            var result = _hosting.SaveListing(CurrentUserId, vm);
-            TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id = vm.Id });
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public IActionResult SavePrice(int id, HostListingPriceVM vm)
-        {
-            var result = _hosting.SavePrice(CurrentUserId, id, vm);
-            TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id });
-        }
-
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Images(int id, IFormFile? photo)
-        {
-            if (photo == null || photo.Length == 0)
+            if (!ModelState.IsValid)
             {
-                TempData["Error"] = "Choose an image.";
-                return RedirectToAction(nameof(Edit), new { id });
+                _listings.FillOptions(model, CurrentUserId);
+                return View(model);
             }
-            await using var stream = photo.OpenReadStream();
-            var result = _hosting.AddImage(CurrentUserId, id, stream, photo.FileName, photo.Length);
-            TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id });
+
+            var isNewListing = model.ListingId == 0;
+            var result = _listings.Save(model, CurrentUserId);
+            if (!result.Success)
+            {
+                ModelState.AddModelError(string.Empty, result.Message);
+                _listings.FillOptions(model, CurrentUserId);
+                return View(model);
+            }
+
+            TempData["Success"] = result.Message;
+            return isNewListing
+                ? RedirectToAction(nameof(Prices), new { listingId = result.Data })
+                : RedirectToAction(nameof(Edit), new { unitId = model.RentalUnitId });
+        }
+
+        [HttpGet]
+        public IActionResult Prices(int listingId)
+        {
+            var result = _listings.GetPrices(listingId, CurrentUserId);
+            if (!result.Success || result.Data == null)
+                return ListingError(result.Message);
+            return View(result.Data);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult SetPrimary(int id, int imageId)
+        public IActionResult SavePrice(int listingId, string period, decimal price)
         {
-            var result = _hosting.SetPrimaryImage(CurrentUserId, id, imageId);
+            var result = _listings.SavePrice(listingId, period, price, CurrentUserId);
             TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id });
+            return RedirectToAction(nameof(Prices), new { listingId });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult DeleteImage(int id, int imageId)
+        public IActionResult DeletePrice(int listingId, int priceId)
         {
-            var result = _hosting.DeleteImage(CurrentUserId, id, imageId);
+            var result = _listings.DeletePrice(listingId, priceId, CurrentUserId);
             TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id });
+            return RedirectToAction(nameof(Prices), new { listingId });
+        }
+
+        [HttpGet]
+        public IActionResult Images(int listingId)
+        {
+            var result = _listings.GetImages(listingId, CurrentUserId);
+            if (!result.Success || result.Data == null)
+                return ListingError(result.Message);
+            return View(result.Data);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Publish(int id)
+        public IActionResult Upload(int listingId, List<IFormFile>? files)
         {
-            var result = _hosting.Publish(CurrentUserId, id);
-            TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id });
+            var streams = new List<Stream>();
+            try
+            {
+                var uploads = (files ?? new List<IFormFile>()).Where(file => file.Length > 0).Select(file =>
+                {
+                    var stream = file.OpenReadStream();
+                    streams.Add(stream);
+                    return new UploadFileVM { FileName = file.FileName, Length = file.Length, Content = stream };
+                }).ToList();
+
+                var result = _listings.AddImages(listingId, uploads, CurrentUserId);
+                TempData[result.Success ? "Success" : "Error"] = result.Message;
+            }
+            finally
+            {
+                foreach (var stream in streams)
+                    stream.Dispose();
+            }
+
+            return RedirectToAction(nameof(Images), new { listingId });
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Unpublish(int id)
+        public IActionResult SetPrimary(int listingId, int imageId)
         {
-            var result = _hosting.Unpublish(CurrentUserId, id);
+            var result = _listings.SetPrimary(listingId, imageId, CurrentUserId);
             TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return RedirectToAction(nameof(Edit), new { id });
+            return RedirectToAction(nameof(Images), new { listingId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Move(int listingId, int imageId, bool up)
+        {
+            var result = _listings.MoveImage(listingId, imageId, up, CurrentUserId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(Images), new { listingId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult DeleteImage(int listingId, int imageId)
+        {
+            var result = _listings.DeleteImage(listingId, imageId, CurrentUserId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(Images), new { listingId });
+        }
+
+        [HttpGet]
+        public IActionResult Review(int listingId)
+        {
+            var result = _listings.GetReview(listingId, CurrentUserId);
+            if (!result.Success || result.Data == null)
+                return ListingError(result.Message);
+            return View(result.Data);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Publish(int listingId)
+        {
+            var result = _listings.Publish(listingId, CurrentUserId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(Review), new { listingId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public IActionResult Unpublish(int listingId)
+        {
+            var result = _listings.Unpublish(listingId, CurrentUserId);
+            TempData[result.Success ? "Success" : "Error"] = result.Message;
+            return RedirectToAction(nameof(Review), new { listingId });
+        }
+
+        private IActionResult ListingError(string message)
+        {
+            TempData["Error"] = message;
+            return RedirectToAction("Index", "HostProperties");
         }
     }
 }

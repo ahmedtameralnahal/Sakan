@@ -39,6 +39,8 @@ namespace Sakan.DAL.Repositories.Implementaion
                     .AsNoTracking()
                     .Include(b => b.Listing)
                     .Include(b => b.Guest)
+                    .Include(b => b.UserReviews)
+                    .Include(b => b.Installments.OrderBy(i => i.Number))
                     .Include(b => b.StatusHistory.OrderBy(h => h.ChangedAt))
                     .FirstOrDefault(b => b.Id == id);
 
@@ -117,6 +119,26 @@ namespace Sakan.DAL.Repositories.Implementaion
             }
         }
 
+        public (bool Success, string Message, bool Data) HasConfirmedConflict(int rentalUnitId, DateTime startUtc, DateTime endUtc, int excludedBookingId)
+        {
+            try
+            {
+                var conflict = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Any(b => b.Id != excludedBookingId
+                              && b.Listing.RentalUnitId == rentalUnitId
+                              && (b.Status == BookingStatus.Confirmed || b.Status == BookingStatus.CheckedIn)
+                              && b.CheckIn < endUtc
+                              && b.CheckOut > startUtc);
+
+                return (true, "", conflict);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, false);
+            }
+        }
+
         public (bool Success, string Message) ChangeStatus(int bookingId, BookingStatus expectedOld, BookingStatus newStatus, string? changedById, string? reason, DateTime nowUtc)
         {
             try
@@ -170,6 +192,59 @@ namespace Sakan.DAL.Repositories.Implementaion
             catch (Exception ex)
             {
                 return (false, "Database error: " + ex.Message);
+            }
+        }
+
+        public (bool Success, string Message, List<Booking> Data) GetPendingForHost(string hostId)
+        {
+            try
+            {
+                var list = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Include(b => b.Guest)
+                    .Where(b => b.Status == BookingStatus.Pending
+                        && b.Listing.RentalUnit.Property.HostId == hostId)
+                    .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
+                    .ToList();
+
+                return (true, "", list);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Booking>());
+            }
+        }
+
+        public (bool Success, string Message, List<Booking> Data, int TotalCount) SearchForHost(
+            string hostId, BookingStatus? status, int page, int pageSize)
+        {
+            try
+            {
+                var query = _db.Set<Booking>()
+                    .AsNoTracking()
+                    .Include(b => b.Listing)
+                    .Include(b => b.Guest)
+                    .Where(b => b.Listing.RentalUnit.Property.HostId == hostId);
+
+                if (status.HasValue)
+                    query = query.Where(b => b.Status == status.Value);
+
+                if (page < 1) page = 1;
+                if (pageSize < 1) pageSize = 10;
+                if (pageSize > 100) pageSize = 100;
+
+                var total = query.Count();
+                var list = query
+                    .OrderByDescending(b => b.CreatedAt).ThenBy(b => b.Id)
+                    .Skip((page - 1) * pageSize).Take(pageSize)
+                    .ToList();
+
+                return (true, "", list, total);
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.Message, new List<Booking>(), 0);
             }
         }
         public (bool Success, string Message, List<int> Data) GetDueBookingIds(BookingStatus status, DateTime nowUtc)

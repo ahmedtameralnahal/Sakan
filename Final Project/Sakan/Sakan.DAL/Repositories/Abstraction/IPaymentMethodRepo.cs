@@ -15,5 +15,7 @@ namespace Sakan.DAL.Repositories.Abstraction
         (bool Success, string Message) SetDefault(string userId, int methodId);
 
         (bool Success, string Message) Update(PaymentMethod method);
+
+        (bool Success, string Message) AdjustBalance(int id, decimal amount, decimal? maximumBalance = null);
     }
 }

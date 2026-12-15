@@ -18,10 +18,11 @@ else
                asp-controller="Messages" asp-action="Thread" asp-route-id="@item.BookingId">
                 <div class="me-3">
                     <div class="fw-semibold">@item.OtherPartyName</div>
-                    <div class="small text-muted">@item.ListingTitle</div>
+                    <div class="small text-muted">Booking #@item.BookingId · @item.ListingTitle</div>
                     <div class="small text-truncate">@item.LastMessage</div>
                 </div>
                 <div class="text-end">
+                    <span class="badge @(item.IsOpen ? "bg-success" : "bg-secondary")">@(item.IsOpen ? "Open" : "Closed")</span>
                     <div class="small text-muted">@EgyptTime.Format(item.LastMessageAt)</div>
                     @if (item.UnreadCount > 0)
                     {

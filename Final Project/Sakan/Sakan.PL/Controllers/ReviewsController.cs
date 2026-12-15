@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.ModelVM;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Constants;
 
 namespace Sakan.PL.Controllers
 {
+    [Authorize(Roles = Roles.Guest + "," + Roles.Host)]
     public class ReviewsController : UserBaseController
     {
         private readonly IUserReviewService _reviews;
@@ -23,9 +25,12 @@ namespace Sakan.PL.Controllers
         {
             var result = _reviews.Create(CurrentUserId, bookingId, rating, comment);
             TempData[result.Success ? "Success" : "Error"] = result.Message;
-            return result.Success
-                ? RedirectToAction("Details", "Trips", new { id = bookingId })
-                : RedirectToAction(nameof(New), new { bookingId });
+            if (!result.Success)
+                return RedirectToAction(nameof(New), new { bookingId });
+
+            return User.IsInRole(Roles.Host)
+                ? RedirectToAction("Details", "HostBookings", new { id = bookingId })
+                : RedirectToAction("Details", "Trips", new { id = bookingId });
         }
 
         [AllowAnonymous]

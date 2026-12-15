@@ -1,8 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Constants;
 
 namespace Sakan.PL.Controllers
 {
+    [Authorize(Roles = Roles.Guest)]
     public class TripsController : UserBaseController
     {
         private readonly ITripsService _trips;

@@ -13,13 +13,16 @@ namespace Sakan.BLL.Service.Implementation
         private readonly ISecurityDepositRepository _deposits;
         private readonly IPaymentAuthorizationRepository _auth;
         private readonly IFinancialTransactionRepository _txs;
+        private readonly IPaymentMethodRepo _methods;
         private readonly IDisputeResolutionReadRepository _disputes;
         private readonly IAuditService _audit;
 
         public DepositService(ISecurityDepositRepository deposits, IPaymentAuthorizationRepository auth,
-            IFinancialTransactionRepository txs, IDisputeResolutionReadRepository disputes, IAuditService audit)
+            IFinancialTransactionRepository txs, IPaymentMethodRepo methods,
+            IDisputeResolutionReadRepository disputes, IAuditService audit)
         {
-            _deposits = deposits; _auth = auth; _txs = txs; _disputes = disputes; _audit = audit;
+            _deposits = deposits; _auth = auth; _txs = txs; _methods = methods;
+            _disputes = disputes; _audit = audit;
         }
 
         public async Task<DepositIndexVM> GetIndexAsync(string? status, int page)
@@ -73,6 +76,10 @@ namespace Sakan.BLL.Service.Implementation
                 var now = DateTime.UtcNow;
                 if (deposit.Amount > 0)
                 {
+                    var returned = _methods.AdjustBalance(auth.PaymentMethodId, deposit.Amount);
+                    if (!returned.Success)
+                        return (false, "Could not return the deposit funds: " + returned.Message);
+
                     await _txs.AddAsync(new FinancialTransaction
                     {
                         TransactionType = TransactionType.SecurityRelease,

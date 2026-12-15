@@ -12,11 +12,15 @@ namespace Sakan.BLL.Service.Implementation
         private readonly ISecurityDepositRepository _deposits;
         private readonly IHostPayoutRepository _payouts;
         private readonly IFinancialTransactionRepository _txs;
+        private readonly IPaymentMethodRepo _methods;
+        private readonly ITransactionManager _transactions;
 
         public ResolutionFinanceService(IDisputeResolutionReadRepository resolutions, IPaymentAuthorizationRepository auth,
-            ISecurityDepositRepository deposits, IHostPayoutRepository payouts, IFinancialTransactionRepository txs)
+            ISecurityDepositRepository deposits, IHostPayoutRepository payouts, IFinancialTransactionRepository txs,
+            IPaymentMethodRepo methods, ITransactionManager transactions)
         {
-            _resolutions = resolutions; _auth = auth; _deposits = deposits; _payouts = payouts; _txs = txs;
+            _resolutions = resolutions; _auth = auth; _deposits = deposits; _payouts = payouts;
+            _txs = txs; _methods = methods; _transactions = transactions;
         }
 
         // The contract is synchronous; ASP.NET Core has no sync context so this is safe.
@@ -32,9 +36,17 @@ namespace Sakan.BLL.Service.Implementation
                 if (info.GuestRefundAmount < 0 || info.HostReleaseAmount < 0 || info.DepositCapturedAmount < 0)
                     return (false, "Resolution amounts cannot be negative.");
 
-                return info.IsDamageClaim
+                using var transaction = _transactions.Begin();
+                var result = info.IsDamageClaim
                     ? await ApplyDamageClaimAsync(info, adminId)
                     : await ApplyCheckInIssueAsync(info, adminId);
+
+                if (result.Success)
+                    transaction.Commit();
+                else
+                    transaction.Rollback();
+
+                return result;
             }
             catch (Exception ex)
             {
@@ -52,15 +64,24 @@ namespace Sakan.BLL.Service.Implementation
 
             var auth = await _auth.GetByBookingIdAsync(info.BookingId);
             if (auth is null) return (false, "No payment authorization found for this booking.");
-            var payout = await _payouts.GetByBookingAndTypeAsync(info.BookingId, PayoutType.RentalRelease);
-            if (payout is null) return (false, "No rental payout found for this booking.");
+            var refundKey = Key("refund", info);
+            if (info.GuestRefundAmount > 0 && await _txs.GetByIdempotencyKeyAsync(refundKey) is not null)
+                return (true, "Financial resolution was already applied.");
+            if (info.RentalAmount <= 0)
+                return (false, "There is no paid rent available for this check-in resolution.");
+
+            var payouts = await _payouts.GetRentalPayoutsByBookingIdAsync(info.BookingId);
+            if (payouts.Count == 0) return (false, "No rental payout found for this booking.");
+            if (payouts.Any(p => p.Status != PayoutStatus.Pending && p.Status != PayoutStatus.OnHold))
+                return (false, "At least one rental payout is no longer available for dispute settlement.");
+            if (payouts.Sum(p => p.GrossAmount) != info.RentalAmount)
+                return (false, "The rental payouts do not match rent actually paid for this booking.");
 
             var now = DateTime.UtcNow;
 
             if (info.GuestRefundAmount > 0)
             {
-                var key = Key("refund", info);
-                if (await _txs.GetByIdempotencyKeyAsync(key) is null)
+                if (await _txs.GetByIdempotencyKeyAsync(refundKey) is null)
                 {
                     await _txs.AddAsync(new FinancialTransaction
                     {
@@ -68,7 +89,7 @@ namespace Sakan.BLL.Service.Implementation
                         Amount = info.GuestRefundAmount,
                         Currency = auth.Currency,
                         Status = TransactionStatus.Completed,
-                        IdempotencyKey = key,
+                        IdempotencyKey = refundKey,
                         Reason = $"Dispute resolution #{info.ResolutionId}",
                         CreatedAt = now,
                         CompletedAt = now,
@@ -77,13 +98,21 @@ namespace Sakan.BLL.Service.Implementation
                         DisputeResolutionId = info.ResolutionId,
                         InitiatedById = adminId
                     });
+
+                    var returned = _methods.AdjustBalance(auth.PaymentMethodId, info.GuestRefundAmount);
+                    if (!returned.Success)
+                        return (false, "Could not return the guest refund: " + returned.Message);
                 }
             }
 
-            // Deterministic, so running it twice gives the same result. A payout that is already Paid is never touched.
-            if (payout.Status == PayoutStatus.OnHold || payout.Status == PayoutStatus.Pending)
+            var allocatedHostRelease = 0m;
+            for (var index = 0; index < payouts.Count; index++)
             {
-                var gross = info.HostReleaseAmount;
+                var payout = payouts[index];
+                var gross = index == payouts.Count - 1
+                    ? info.HostReleaseAmount - allocatedHostRelease
+                    : decimal.Floor(info.HostReleaseAmount * payout.GrossAmount / info.RentalAmount * 100m) / 100m;
+                allocatedHostRelease += gross;
                 var commission = FinanceHelpers.Round(gross * info.CommissionRate);
                 payout.GrossAmount = gross;
                 payout.CommissionAmount = commission;
@@ -107,6 +136,9 @@ namespace Sakan.BLL.Service.Implementation
             var now = DateTime.UtcNow;
             var amount = info.DepositCapturedAmount;
             var captureKey = Key("seccapture", info);
+
+            if (amount > info.ClaimedAmount)
+                return (false, "The captured amount cannot exceed the host's damage claim.");
 
             if (amount > 0 && await _txs.GetByIdempotencyKeyAsync(captureKey) is null)
             {
@@ -178,6 +210,10 @@ namespace Sakan.BLL.Service.Implementation
             if (deposit.Status != SecurityDepositStatus.Released && remainder > 0
                 && await _txs.GetByIdempotencyKeyAsync(releaseKey) is null)
             {
+                var returned = _methods.AdjustBalance(auth.PaymentMethodId, remainder);
+                if (!returned.Success)
+                    return (false, "Could not return the remaining deposit: " + returned.Message);
+
                 await _txs.AddAsync(new FinancialTransaction
                 {
                     TransactionType = TransactionType.SecurityRelease,

@@ -1,38 +1,59 @@
-@model Sakan.BLL.ModelVM.Hosting.HostPropertyVM
-@using Sakan.BLL.ModelVM.Hosting
+@model Sakan.BLL.ModelVM.Hosting.HostPropertyDetailsVM
 @{
     ViewData["Title"] = Model.Title;
-    var units = ViewBag.Units as List<HostUnitVM> ?? new List<HostUnitVM>();
-    var listingIds = ViewBag.ListingIds as Dictionary<int, int> ?? new Dictionary<int, int>();
 }
 <div class="d-flex justify-content-between align-items-center mb-4">
     <partial name="_PageHeader" model="Model.Title" />
-    <a class="btn btn-primary" asp-controller="HostUnits" asp-action="Create" asp-route-propertyId="@Model.Id"><i class="bi bi-plus-lg"></i> Add unit</a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Edit property</a>
+        @if (Model.CanAddUnit)
+        {
+            <a class="btn btn-primary" asp-controller="HostUnits" asp-action="Create" asp-route-propertyId="@Model.Id"><i class="bi bi-plus-lg"></i> Add unit</a>
+        }
+    </div>
 </div>
 <div class="card mb-4"><div class="card-body">
-    <dl class="sk-kv"><dt>Location</dt><dd>@Model.District, @Model.City, @Model.Governorate</dd><dt>Type</dt><dd>@Model.PropertyType</dd><dt>Rental mode</dt><dd>@Model.RentalMode</dd><dt>Status</dt><dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd></dl>
+    <dl class="sk-kv">
+        <dt>Location</dt><dd>@Model.Address?.District, @Model.Address?.City, @Model.Address?.Governorate</dd>
+        <dt>Type</dt><dd>@Model.PropertyType</dd>
+        <dt>Rental mode</dt><dd>@Model.RentalMode</dd>
+        <dt>Gender preference</dt><dd>@(Model.GenderPreference ?? "No preference")</dd>
+        <dt>Status</dt><dd><partial name="_StatusBadge" model="@(Model.IsActive ? "Active" : "Inactive")" /></dd>
+    </dl>
+    <p>@Model.Description</p>
+    @if (Model.Amenities.Any())
+    {
+        <h3 class="h6">Building amenities</h3>
+        <p class="text-muted">@string.Join(", ", Model.Amenities.Select(a => a.Name))</p>
+    }
+    @if (Model.SharedSpaces.Any())
+    {
+        <h3 class="h6">Shared spaces</h3>
+        <ul>@foreach (var space in Model.SharedSpaces) { <li>@space.Name (@space.SpaceType) @space.Description</li> }</ul>
+    }
 </div></div>
-@if (!units.Any())
+@if (!Model.Units.Any())
 {
     <partial name="_EmptyState" model="@("No units have been added to this property.")" />
 }
 else
 {
     <div class="row g-3">
-        @foreach (var unit in units)
+        @foreach (var unit in Model.Units)
         {
-            var listing = unit.Id;
             <div class="col-md-6"><div class="card h-100"><div class="card-body">
                 <div class="d-flex justify-content-between"><h2 class="h5">@unit.Name</h2><partial name="_StatusBadge" model="@(unit.IsActive ? "Active" : "Inactive")" /></div>
-                <p class="sk-muted small">@unit.UnitType · up to @unit.MaxGuests guests</p>
-                <div class="d-flex gap-2">
-                    @if (listingIds.TryGetValue(unit.Id, out var listingId))
-                    {
-                        <a class="btn btn-sm btn-outline-primary" asp-controller="HostListings" asp-action="Edit" asp-route-id="@listingId">Manage listing</a>
-                    }
-                    <a class="btn btn-sm btn-outline-secondary" asp-controller="HostUnits" asp-action="Edit" asp-route-id="@unit.Id">Edit</a>
-                    <form asp-controller="HostUnits" asp-action="Deactivate" method="post" data-sk-confirm="Deactivate this unit?">
-                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@unit.Id" /><input type="hidden" name="propertyId" value="@Model.Id" /><button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                <p class="sk-muted small">@unit.UnitType · up to @unit.MaxGuests guests · @unit.Bedrooms bedroom(s) · @unit.Bathrooms bathroom(s)</p>
+                @if (unit.Amenities.Any()) { <p class="small text-muted">@string.Join(", ", unit.Amenities)</p> }
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-sm btn-outline-primary" asp-controller="HostListings" asp-action="Edit" asp-route-unitId="@unit.Id">Manage listing</a>
+                    <a class="btn btn-sm btn-outline-secondary" asp-controller="HostUnits" asp-action="Edit" asp-route-id="@unit.Id">Edit unit</a>
+                    <form asp-controller="HostUnits" asp-action="SetActive" method="post" data-sk-confirm="@(unit.IsActive ? "Deactivate this unit?" : "Activate this unit?")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@unit.Id" />
+                        <input type="hidden" name="propertyId" value="@Model.Id" />
+                        <input type="hidden" name="isActive" value="@(!unit.IsActive)" />
+                        <button type="submit" class="btn btn-sm @(unit.IsActive ? "btn-outline-danger" : "btn-outline-success")">@(unit.IsActive ? "Deactivate" : "Activate")</button>
                     </form>
                 </div>
             </div></div></div>

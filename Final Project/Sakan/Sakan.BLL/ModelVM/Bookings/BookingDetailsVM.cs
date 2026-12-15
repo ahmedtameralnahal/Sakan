@@ -10,7 +10,9 @@ namespace Sakan.BLL.ModelVM.Bookings
         public string GuestId { get; set; } = string.Empty;
         public string GuestName { get; set; } = string.Empty;
         public BookingStatus Status { get; set; }
-        public DateTime CheckIn { get; set; }
+        public bool CanMessage => Status is BookingStatus.Pending or BookingStatus.Confirmed or BookingStatus.CheckedIn;
+        public bool HasReviewed { get; set; }
+        public DateTime CheckIn { get; set;}
         public DateTime CheckOut { get; set; }
         public int NumberOfGuests { get; set; }
         public bool HostApprovalRequired { get; set; }
@@ -26,7 +28,18 @@ namespace Sakan.BLL.ModelVM.Bookings
         public DateTime CreatedAt { get; set; }
         public DateTime? ConfirmedAt { get; set; }
         public DateTime? CancelledAt { get; set; }
+        public List<BookingInstallmentVM> Installments { get; set; } = new();
         public List<BookingStatusHistoryVM> History { get; set; } = new();
+    }
+
+    public class BookingInstallmentVM
+    {
+        public int Number { get; set; }
+        public decimal Amount { get; set; }
+        public DateTime DueAt { get; set; }
+        public DateTime? GraceEndsAt { get; set; }
+        public DateTime? PaidAt { get; set; }
+        public string Status { get; set; } = string.Empty;
     }
 
     public class BookingStatusHistoryVM

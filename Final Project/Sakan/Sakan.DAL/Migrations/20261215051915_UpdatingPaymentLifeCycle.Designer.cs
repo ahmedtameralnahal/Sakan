@@ -12,15 +12,15 @@ using Sakan.DAL.DataBase;
 namespace Sakan.DAL.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261128213015_init")]
-    partial class init
+    [Migration("20261215051915_UpdatingPaymentLifeCycle")]
+    partial class UpdatingPaymentLifeCycle
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -509,6 +509,60 @@ namespace Sakan.DAL.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Sakan.DAL.Entities.BookingInstallment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("GraceEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("HostPayoutId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostPayoutId");
+
+                    b.HasIndex("BookingId", "Number")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "DueAt");
+
+                    b.ToTable("BookingInstallments", t =>
+                        {
+                            t.HasCheckConstraint("CK_BookingInstallment_Amount", "[Amount] > 0");
+
+                            t.HasCheckConstraint("CK_BookingInstallment_Number", "[Number] > 0");
+
+                            t.HasCheckConstraint("CK_BookingInstallment_Status", "[Status] IN ('Pending','Paid','PastDue','Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("Sakan.DAL.Entities.BookingStatusHistory", b =>
                 {
                     b.Property<int>("Id")
@@ -613,9 +667,6 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BookingId1")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -623,10 +674,6 @@ namespace Sakan.DAL.Migrations
 
                     b.HasIndex("BookingId")
                         .IsUnique();
-
-                    b.HasIndex("BookingId1")
-                        .IsUnique()
-                        .HasFilter("[BookingId1] IS NOT NULL");
 
                     b.ToTable("Conversations");
                 });
@@ -640,9 +687,6 @@ namespace Sakan.DAL.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("BookingId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("BookingId1")
                         .HasColumnType("int");
 
                     b.Property<string>("Category")
@@ -664,7 +708,8 @@ namespace Sakan.DAL.Migrations
 
                     b.Property<string>("DisputeType")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("ReportedById")
                         .IsRequired()
@@ -678,15 +723,15 @@ namespace Sakan.DAL.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BookingId");
-
-                    b.HasIndex("BookingId1");
-
                     b.HasIndex("ReportedById");
+
+                    b.HasIndex("BookingId", "DisputeType")
+                        .IsUnique();
 
                     b.ToTable("Disputes");
                 });
@@ -793,9 +838,6 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BookingId1")
-                        .HasColumnType("int");
-
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
@@ -848,8 +890,6 @@ namespace Sakan.DAL.Migrations
 
                     b.HasIndex("BookingId");
 
-                    b.HasIndex("BookingId1");
-
                     b.HasIndex("DisputeResolutionId");
 
                     b.HasIndex("HostPayoutId");
@@ -882,9 +922,6 @@ namespace Sakan.DAL.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
                     b.Property<int>("BookingId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("BookingId1")
                         .HasColumnType("int");
 
                     b.Property<decimal>("CommissionAmount")
@@ -932,10 +969,7 @@ namespace Sakan.DAL.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("BookingId1");
-
-                    b.HasIndex("BookingId", "PayoutType")
-                        .IsUnique();
+                    b.HasIndex("BookingId", "PayoutType");
 
                     b.HasIndex("HostId", "Status");
 
@@ -949,7 +983,7 @@ namespace Sakan.DAL.Migrations
 
                             t.HasCheckConstraint("CK_HostPayout_Status", "[Status] IN ('Pending','OnHold','Paid','Cancelled','Failed')");
 
-                            t.HasCheckConstraint("CK_HostPayout_Type", "[PayoutType] IN ('RentalRelease','DamageCompensation')");
+                            t.HasCheckConstraint("CK_HostPayout_Type", "[PayoutType] IN ('RentalRelease','RentalInstallment','DamageCompensation')");
                         });
                 });
 
@@ -1237,9 +1271,6 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BookingId1")
-                        .HasColumnType("int");
-
                     b.Property<string>("Comment")
                         .HasColumnType("nvarchar(max)");
 
@@ -1256,10 +1287,6 @@ namespace Sakan.DAL.Migrations
 
                     b.HasIndex("BookingId")
                         .IsUnique();
-
-                    b.HasIndex("BookingId1")
-                        .IsUnique()
-                        .HasFilter("[BookingId1] IS NOT NULL");
 
                     b.HasIndex("ListingId");
 
@@ -1324,9 +1351,6 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BookingId1")
-                        .HasColumnType("int");
-
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -1351,10 +1375,6 @@ namespace Sakan.DAL.Migrations
 
                     b.HasIndex("BookingId")
                         .IsUnique();
-
-                    b.HasIndex("BookingId1")
-                        .IsUnique()
-                        .HasFilter("[BookingId1] IS NOT NULL");
 
                     b.HasIndex("IdempotencyKey")
                         .IsUnique();
@@ -1381,6 +1401,11 @@ namespace Sakan.DAL.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("Brand")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<int?>("ExpiryMonth")
                         .HasColumnType("int");
 
@@ -1392,6 +1417,11 @@ namespace Sakan.DAL.Migrations
 
                     b.Property<bool>("IsDefault")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Last4")
+                        .IsRequired()
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
 
                     b.Property<string>("MethodType")
                         .IsRequired()
@@ -1635,9 +1665,6 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BookingId1")
-                        .HasColumnType("int");
-
                     b.Property<decimal>("CapturedAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1654,10 +1681,6 @@ namespace Sakan.DAL.Migrations
 
                     b.HasIndex("BookingId")
                         .IsUnique();
-
-                    b.HasIndex("BookingId1")
-                        .IsUnique()
-                        .HasFilter("[BookingId1] IS NOT NULL");
 
                     b.ToTable("SecurityDeposits", null, t =>
                         {
@@ -1730,9 +1753,6 @@ namespace Sakan.DAL.Migrations
                     b.Property<int>("BookingId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("BookingId1")
-                        .HasColumnType("int");
-
                     b.Property<string>("Comment")
                         .HasColumnType("nvarchar(max)");
 
@@ -1751,8 +1771,6 @@ namespace Sakan.DAL.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("BookingId1");
 
                     b.HasIndex("RevieweeId");
 
@@ -1919,6 +1937,24 @@ namespace Sakan.DAL.Migrations
                     b.Navigation("Listing");
                 });
 
+            modelBuilder.Entity("Sakan.DAL.Entities.BookingInstallment", b =>
+                {
+                    b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
+                        .WithMany("Installments")
+                        .HasForeignKey("BookingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Sakan.DAL.Entities.HostPayout", "HostPayout")
+                        .WithMany()
+                        .HasForeignKey("HostPayoutId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("HostPayout");
+                });
+
             modelBuilder.Entity("Sakan.DAL.Entities.BookingStatusHistory", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
@@ -1951,14 +1987,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.Conversation", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithOne()
+                        .WithOne("Conversation")
                         .HasForeignKey("Sakan.DAL.Entities.Conversation", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithOne("Conversation")
-                        .HasForeignKey("Sakan.DAL.Entities.Conversation", "BookingId1");
 
                     b.Navigation("Booking");
                 });
@@ -1966,14 +1998,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.Dispute", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithMany()
+                        .WithMany("Disputes")
                         .HasForeignKey("BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithMany("Disputes")
-                        .HasForeignKey("BookingId1");
 
                     b.HasOne("Sakan.DAL.Entities.ApplicationUser", "ReportedBy")
                         .WithMany()
@@ -2027,14 +2055,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.FinancialTransaction", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithMany()
+                        .WithMany("FinancialTransactions")
                         .HasForeignKey("BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithMany("FinancialTransactions")
-                        .HasForeignKey("BookingId1");
 
                     b.HasOne("Sakan.DAL.Entities.DisputeResolution", "DisputeResolution")
                         .WithMany()
@@ -2070,14 +2094,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.HostPayout", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithMany()
+                        .WithMany("HostPayouts")
                         .HasForeignKey("BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithMany("HostPayouts")
-                        .HasForeignKey("BookingId1");
 
                     b.HasOne("Sakan.DAL.Entities.ApplicationUser", "Host")
                         .WithMany()
@@ -2190,14 +2210,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.ListingReview", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithOne()
+                        .WithOne("ListingReview")
                         .HasForeignKey("Sakan.DAL.Entities.ListingReview", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithOne("ListingReview")
-                        .HasForeignKey("Sakan.DAL.Entities.ListingReview", "BookingId1");
 
                     b.HasOne("Sakan.DAL.Entities.Listing", null)
                         .WithMany("Reviews")
@@ -2228,14 +2244,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.PaymentAuthorization", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithOne()
+                        .WithOne("PaymentAuthorization")
                         .HasForeignKey("Sakan.DAL.Entities.PaymentAuthorization", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithOne("PaymentAuthorization")
-                        .HasForeignKey("Sakan.DAL.Entities.PaymentAuthorization", "BookingId1");
 
                     b.HasOne("Sakan.DAL.Entities.PaymentMethod", "PaymentMethod")
                         .WithMany()
@@ -2314,14 +2326,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.SecurityDeposit", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithOne()
+                        .WithOne("SecurityDeposit")
                         .HasForeignKey("Sakan.DAL.Entities.SecurityDeposit", "BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithOne("SecurityDeposit")
-                        .HasForeignKey("Sakan.DAL.Entities.SecurityDeposit", "BookingId1");
 
                     b.Navigation("Booking");
                 });
@@ -2359,14 +2367,10 @@ namespace Sakan.DAL.Migrations
             modelBuilder.Entity("Sakan.DAL.Entities.UserReview", b =>
                 {
                     b.HasOne("Sakan.DAL.Entities.Booking", "Booking")
-                        .WithMany()
+                        .WithMany("UserReviews")
                         .HasForeignKey("BookingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("Sakan.DAL.Entities.Booking", null)
-                        .WithMany("UserReviews")
-                        .HasForeignKey("BookingId1");
 
                     b.HasOne("Sakan.DAL.Entities.ApplicationUser", "Reviewee")
                         .WithMany()
@@ -2405,6 +2409,8 @@ namespace Sakan.DAL.Migrations
                     b.Navigation("FinancialTransactions");
 
                     b.Navigation("HostPayouts");
+
+                    b.Navigation("Installments");
 
                     b.Navigation("ListingReview");
 

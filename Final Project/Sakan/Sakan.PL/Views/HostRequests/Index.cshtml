@@ -41,13 +41,15 @@
                         </div>
 
                         <div class="sk-muted small mb-2">
-                            @r.CheckIn.ToString("ddd d MMM yyyy") &rarr; @r.CheckOut.ToString("ddd d MMM yyyy")
+                            @EgyptTime.ToCairo(r.CheckIn).ToString("ddd d MMM yyyy") &rarr; @EgyptTime.ToCairo(r.CheckOut).ToString("ddd d MMM yyyy")
                             &middot; @r.NumberOfGuests guest(s)
                         </div>
 
                         <div class="mb-3"><strong>@MoneyFormat.Egp(r.RentalAmount, r.Currency)</strong></div>
 
                         <div class="d-flex flex-wrap gap-2">
+                            <a class="btn btn-outline-secondary" asp-controller="HostBookings" asp-action="Details" asp-route-id="@r.BookingId">View booking</a>
+                            <a class="btn btn-outline-primary" asp-controller="Messages" asp-action="Thread" asp-route-id="@r.BookingId">Message guest</a>
                             <form asp-action="Accept" asp-route-id="@r.BookingId" method="post"
                                   data-sk-confirm="Accept this booking request?">
                                 @Html.AntiForgeryToken()

@@ -68,6 +68,15 @@ namespace Sakan.BLL.Service.Implementation
                 CreatedAt = b.CreatedAt,
                 ConfirmedAt = b.ConfirmedAt,
                 CancelledAt = b.CancelledAt,
+                Installments = b.Installments.OrderBy(i => i.Number).Select(i => new BookingInstallmentVM
+                {
+                    Number = i.Number,
+                    Amount = i.Amount,
+                    DueAt = i.DueAt,
+                    GraceEndsAt = i.GraceEndsAt,
+                    PaidAt = i.PaidAt,
+                    Status = i.Status.ToString()
+                }).ToList(),
                 History = b.StatusHistory
                     .OrderBy(h => h.ChangedAt)
                     .Select(h => new BookingStatusHistoryVM

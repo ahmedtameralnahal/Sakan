@@ -14,6 +14,13 @@ namespace Sakan.DAL.Repositories.Implementaion
         public Task<HostPayout?> GetByBookingAndTypeAsync(int bookingId, PayoutType payoutType) =>
             _context.HostPayouts.FirstOrDefaultAsync(p => p.BookingId == bookingId && p.PayoutType == payoutType);
 
+        public Task<List<HostPayout>> GetRentalPayoutsByBookingIdAsync(int bookingId) =>
+            _context.HostPayouts
+                .Where(p => p.BookingId == bookingId
+                    && (p.PayoutType == PayoutType.RentalRelease || p.PayoutType == PayoutType.RentalInstallment))
+                .OrderBy(p => p.Id)
+                .ToListAsync();
+
         public Task<List<HostPayout>> GetByHostIdAsync(string hostId) =>
             _context.HostPayouts
                 .AsNoTracking()
@@ -29,7 +36,7 @@ namespace Sakan.DAL.Repositories.Implementaion
         public Task<List<HostPayout>> GetDueRentalPayoutsAsync(DateTime utcNow) =>
             _context.HostPayouts
                 .AsNoTracking()
-                .Where(p => p.PayoutType == PayoutType.RentalRelease
+                .Where(p => (p.PayoutType == PayoutType.RentalRelease || p.PayoutType == PayoutType.RentalInstallment)
                             && (p.Status == PayoutStatus.Pending || p.Status == PayoutStatus.OnHold)
                             && p.ScheduledAt <= utcNow)
                 .OrderBy(p => p.ScheduledAt).ThenBy(p => p.Id)

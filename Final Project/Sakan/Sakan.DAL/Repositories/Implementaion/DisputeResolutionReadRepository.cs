@@ -23,7 +23,12 @@ namespace Sakan.DAL.Repositories.Implementaion
                     GuestRefundAmount = r.GuestRefundAmount,
                     HostReleaseAmount = r.HostReleaseAmount,
                     DepositCapturedAmount = r.DepositCapturedAmount,
-                    RentalAmount = r.Dispute.Booking.RentalAmount,
+                    ClaimedAmount = r.Dispute.ClaimedAmount ?? 0m,
+                    RentalAmount = r.Dispute.Booking.Installments.Any()
+                        ? r.Dispute.Booking.Installments
+                            .Where(i => i.Status == Sakan.DAL.Enums.Booking.BookingInstallmentStatus.Paid)
+                            .Sum(i => (decimal?)i.Amount) ?? 0m
+                        : r.Dispute.Booking.RentalAmount,
                     CommissionRate = r.Dispute.Booking.CommissionRate
                 })
                 .FirstOrDefaultAsync();

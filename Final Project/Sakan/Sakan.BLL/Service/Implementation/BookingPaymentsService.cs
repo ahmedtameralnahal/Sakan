@@ -1,5 +1,6 @@
 ﻿using Sakan.BLL.ModelVM.Finance;
 using Sakan.BLL.Service.Abstraction;
+using Sakan.DAL.Enums.Booking;
 using Sakan.DAL.Enums.Finance;
 using Sakan.DAL.Repositories.Abstraction;
 
@@ -61,6 +62,9 @@ namespace Sakan.BLL.Service.Implementation
             {
                 BookingId = bookingId,
                 IsAdmin = isAdmin,
+                IsGuest = isGuest,
+                IsHost = isHost,
+                IsMessagingOpen = info.Status is BookingStatus.Pending or BookingStatus.Confirmed or BookingStatus.CheckedIn,
                 Summary = new BookingPaymentSummaryVM
                 {
                     Currency = info.Currency,

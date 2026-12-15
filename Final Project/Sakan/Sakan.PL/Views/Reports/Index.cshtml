@@ -14,7 +14,7 @@ else
         @foreach (var report in Model)
         {
             <a class="list-group-item list-group-item-action" asp-action="Details" asp-route-id="@report.Id">
-                <div class="d-flex justify-content-between"><div><div class="fw-semibold">@report.Type</div><div class="small sk-muted">@report.Category · @EgyptTime.Format(report.CreatedAt)</div></div><partial name="_StatusBadge" model="report.Status.ToString()" /></div>
+                <div class="d-flex justify-content-between"><div><div class="fw-semibold">@report.Type · Booking #@report.BookingId</div><div class="small sk-muted">@report.Category · @EgyptTime.Format(report.CreatedAt)</div></div><partial name="_StatusBadge" model="report.Status.ToString()" /></div>
             </a>
         }
     </div>

@@ -201,6 +201,10 @@ namespace Sakan.BLL.Service.Implementation
                 if (captured > remaining)
                     return (false, $"The captured amount cannot exceed the remaining deposit ({remaining:N2} {details.Currency})");
 
+                var claimed = Round(details.ClaimedAmount ?? 0m);
+                if (captured > claimed)
+                    return (false, $"The captured amount cannot exceed the host's claim ({claimed:N2} {details.Currency})");
+
                 if (model.Decision == ResolutionDecision.Rejected && captured != 0)
                     return (false, "A rejected damage claim must capture 0 (the full deposit is released)");
             }

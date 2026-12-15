@@ -7,6 +7,21 @@
 
 <partial name="_PageHeader" model="@($"Payments for booking #{Model.BookingId}")" />
 
+<div class="d-flex flex-wrap gap-2 mb-3">
+    @if (Model.IsGuest)
+    {
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="Trips" asp-action="Details" asp-route-id="@Model.BookingId">Back to trip</a>
+    }
+    else if (Model.IsHost)
+    {
+        <a class="btn btn-outline-secondary btn-sm" asp-controller="HostBookings" asp-action="Details" asp-route-id="@Model.BookingId">Back to booking</a>
+    }
+    @if (!Model.IsAdmin && Model.IsMessagingOpen)
+    {
+        <a class="btn btn-primary btn-sm" asp-controller="Messages" asp-action="Thread" asp-route-id="@Model.BookingId">Open conversation</a>
+    }
+</div>
+
 <div class="card mb-4">
     <div class="card-body">
         <dl class="sk-kv mb-0">

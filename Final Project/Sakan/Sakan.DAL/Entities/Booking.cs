@@ -38,6 +38,7 @@ namespace Sakan.DAL.Entities
         public SecurityDeposit? SecurityDeposit { get; set; }
         public ICollection<FinancialTransaction> FinancialTransactions { get; set; } = new List<FinancialTransaction>();
         public ICollection<HostPayout> HostPayouts { get; set; } = new List<HostPayout>();
+        public ICollection<BookingInstallment> Installments { get; set; } = new List<BookingInstallment>();
         public ICollection<Dispute> Disputes { get; set; } = new List<Dispute>();
         public Conversation? Conversation { get; set; }
         public ICollection<UserReview> UserReviews { get; set; } = new List<UserReview>();

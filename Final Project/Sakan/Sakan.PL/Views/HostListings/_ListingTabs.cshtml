@@ -15,16 +15,33 @@
            asp-action="Edit" asp-route-unitId="@Model.RentalUnitId">Basics</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(Model.ActiveTab == "Pricing" ? "active" : "") @(Model.ListingId == 0 ? "disabled" : "")"
-           asp-action="Prices" asp-route-listingId="@Model.ListingId">Pricing</a>
+        @if (Model.ListingId > 0)
+        {
+            <a class="nav-link @(Model.ActiveTab == "Pricing" ? "active" : "")" asp-action="Prices" asp-route-listingId="@Model.ListingId">Pricing</a>
+        }
+        else
+        {
+            <span class="nav-link disabled" aria-disabled="true">Pricing</span>
+        }
     </li>
     <li class="nav-item">
-        <a class="nav-link @(Model.ActiveTab == "Photos" ? "active" : "") @(Model.ListingId == 0 ? "disabled" : "")"
-           asp-action="Images" asp-route-listingId="@Model.ListingId">Photos</a>
+        @if (Model.ListingId > 0)
+        {
+            <a class="nav-link @(Model.ActiveTab == "Photos" ? "active" : "")" asp-action="Images" asp-route-listingId="@Model.ListingId">Photos</a>
+        }
+        else
+        {
+            <span class="nav-link disabled" aria-disabled="true">Photos</span>
+        }
     </li>
     <li class="nav-item">
-        <a class="nav-link @(Model.ActiveTab == "Review" ? "active" : "") @(Model.ListingId == 0 ? "disabled" : "")"
-           asp-action="Review" asp-route-listingId="@Model.ListingId">Review and publish</a>
+        @if (Model.ListingId > 0)
+        {
+            <a class="nav-link @(Model.ActiveTab == "Review" ? "active" : "")" asp-action="Review" asp-route-listingId="@Model.ListingId">Review and publish</a>
+        }
+        else
+        {
+            <span class="nav-link disabled" aria-disabled="true">Review and publish</span>
+        }
     </li>
-</ul> 
-
+</ul>

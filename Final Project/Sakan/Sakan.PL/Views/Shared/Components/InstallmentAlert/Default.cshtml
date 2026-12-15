@@ -1,0 +1,26 @@
+@model Sakan.BLL.ModelVM.Bookings.InstallmentAlertVM
+@using Sakan.BLL.Helper
+
+<div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2" role="alert">
+    <span>
+        Installment @Model.InstallmentNumber for booking #@Model.BookingId
+        (<strong>@MoneyFormat.Egp(Model.Amount, Model.Currency)</strong>) is overdue.
+        @if (!string.IsNullOrWhiteSpace(Model.PaymentMethodTitle))
+        {
+            <span>Automatic retry uses @Model.PaymentMethodTitle.</span>
+        }
+        Ensure the saved method has enough available balance before
+        <strong>@EgyptTime.ToCairo(Model.GraceEndsAtUtc).ToString("ddd d MMM, HH:mm") Cairo time</strong>
+        to avoid booking cancellation and a 10% deposit compensation.
+    </span>
+    @if (Model.PaymentMethodId.HasValue)
+    {
+        <a class="btn btn-sm btn-warning" asp-controller="PaymentMethods" asp-action="Index"
+           asp-route-focusPaymentMethodId="@Model.PaymentMethodId"
+           asp-route-returnUrl="@Url.Action("Details", "Trips", new { id = Model.BookingId })">Top up saved method</a>
+    }
+    else
+    {
+        <a class="btn btn-sm btn-warning" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@Model.BookingId">View booking payments</a>
+    }
+</div>
