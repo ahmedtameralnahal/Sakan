@@ -79,6 +79,7 @@ namespace Sakan.BLL.ModelVM.Explore
         
         public DateTime? CheckIn { get; set; }
         public DateTime? CheckOut { get; set; }
+        public int NumberOfGuests { get; set; } = 1;
         public bool IsAuthenticated { get; set; }
         public bool IsOwner { get; set; }
         public string? BlockedReason { get; set; }

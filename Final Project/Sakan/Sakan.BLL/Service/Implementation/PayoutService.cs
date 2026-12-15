@@ -152,7 +152,8 @@ namespace Sakan.BLL.Service.Implementation
         // null = release allowed
         private static string? ReleaseBlocker(HostPayout p, bool hasOpenDispute, DateTime now)
         {
-            if (p.PayoutType != PayoutType.RentalRelease) return "Only rental payouts can be released manually.";
+            if (p.PayoutType != PayoutType.RentalRelease && p.PayoutType != PayoutType.RentalInstallment)
+                return "Only rental payouts can be released manually.";
             if (p.Status != PayoutStatus.Pending) return $"The payout is {p.Status}; only Pending payouts can be released.";
             if (p.ScheduledAt is null || p.ScheduledAt > now) return "The payout is not due yet.";
             if (hasOpenDispute) return "The booking has a dispute that is still Open or Under review.";

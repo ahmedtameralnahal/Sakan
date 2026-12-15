@@ -59,11 +59,10 @@ namespace Sakan.BLL.Service.Implementation
                 return (false, "Select a valid check-in issue category.");
 
             if (_db.Disputes.Any(d => d.BookingId == vm.BookingId
-                && d.DisputeType == DisputeType.CheckInIssue
-                && d.Status != DisputeStatus.Resolved && d.Status != DisputeStatus.Rejected))
-                return (false, "An open check-in issue already exists for this booking.");
+                && d.DisputeType == DisputeType.CheckInIssue))
+                return (false, "A check-in issue has already been reported for this booking.");
 
-            _db.Disputes.Add(new Dispute
+            var dispute = new Dispute
             {
                 BookingId = vm.BookingId,
                 DisputeType = DisputeType.CheckInIssue,
@@ -73,8 +72,22 @@ namespace Sakan.BLL.Service.Implementation
                 Status = DisputeStatus.Open,
                 CreatedAt = now,
                 ReviewDueAt = now.AddHours(24)
-            });
-            _db.SaveChanges();
+            };
+            _db.Disputes.Add(dispute);
+            try
+            {
+                _db.SaveChanges();
+            }
+            catch (DbUpdateException)
+            {
+                _db.Entry(dispute).State = EntityState.Detached;
+                if (_db.Disputes.Any(d => d.BookingId == vm.BookingId
+                    && d.DisputeType == DisputeType.CheckInIssue))
+                    return (false, "A check-in issue has already been reported for this booking.");
+
+                throw;
+            }
+
             return (true, "Check-in issue reported.");
         }
 
@@ -97,7 +110,7 @@ namespace Sakan.BLL.Service.Implementation
             if (vm.ClaimedAmount <= 0 || vm.ClaimedAmount > deposit)
                 return (false, "Claimed amount must be within the security deposit.");
 
-            _db.Disputes.Add(new Dispute
+            var dispute = new Dispute
             {
                 BookingId = vm.BookingId,
                 DisputeType = DisputeType.DamageClaim,
@@ -108,8 +121,22 @@ namespace Sakan.BLL.Service.Implementation
                 Status = DisputeStatus.Open,
                 CreatedAt = now,
                 ReviewDueAt = now.AddHours(48)
-            });
-            _db.SaveChanges();
+            };
+            _db.Disputes.Add(dispute);
+            try
+            {
+                _db.SaveChanges();
+            }
+            catch (DbUpdateException)
+            {
+                _db.Entry(dispute).State = EntityState.Detached;
+                if (_db.Disputes.Any(d => d.BookingId == vm.BookingId
+                    && d.DisputeType == DisputeType.DamageClaim))
+                    return (false, "A damage claim already exists for this booking.");
+
+                throw;
+            }
+
             return (true, "Damage claim submitted.");
         }
 

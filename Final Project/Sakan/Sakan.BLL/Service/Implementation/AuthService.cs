@@ -3,6 +3,7 @@ using Sakan.BLL.ModelVM.Accounts;
 using Sakan.BLL.Service.Abstraction;
 using Sakan.DAL.Constants;
 using Sakan.DAL.Entities;
+using Sakan.DAL.Repositories.Abstraction;
 
 namespace Sakan.BLL.Service.Implementation
 {
@@ -10,11 +11,16 @@ namespace Sakan.BLL.Service.Implementation
     {
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly SignInManager<ApplicationUser> _signInManager;
+        private readonly ITransactionManager _transactions;
 
-        public AuthService(UserManager<ApplicationUser> userManager, SignInManager<ApplicationUser> signInManager)
+        public AuthService(
+            UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser> signInManager,
+            ITransactionManager transactions)
         {
             _userManager = userManager;
             _signInManager = signInManager;
+            _transactions = transactions;
         }
 
         public async Task<(bool Success, string Message)> Register(RegisterVM vm)
@@ -28,6 +34,7 @@ namespace Sakan.BLL.Service.Implementation
                 if (existing != null)
                     return (false, "This email is already registered.");
 
+                using var transaction = _transactions.Begin();
                 var user = new ApplicationUser
                 {
                     UserName = vm.Email,
@@ -41,14 +48,17 @@ namespace Sakan.BLL.Service.Implementation
 
                 var created = await _userManager.CreateAsync(user, vm.Password);
                 if (!created.Succeeded)
+                {
+                    transaction.Rollback();
                     return (false, string.Join(" ", created.Errors.Select(e => e.Description)));
+                }
 
                 if (vm.Role == Roles.Host)
                 {
                     var guestRoleAdded = await _userManager.AddToRoleAsync(user, Roles.Guest);
                     if (!guestRoleAdded.Succeeded)
                     {
-                        await _userManager.DeleteAsync(user);
+                        transaction.Rollback();
                         return (false, "Could not set up the Guest role. Please try again.");
                     }
                 }
@@ -56,10 +66,11 @@ namespace Sakan.BLL.Service.Implementation
                 var roleAdded = await _userManager.AddToRoleAsync(user, vm.Role);
                 if (!roleAdded.Succeeded)
                 {
-                    await _userManager.DeleteAsync(user);
+                    transaction.Rollback();
                     return (false, "Could not set up the account type. Please try again.");
                 }
 
+                transaction.Commit();
                 return (true, "Account created. You can log in now.");
             }
             catch (Exception ex)
@@ -106,24 +117,25 @@ namespace Sakan.BLL.Service.Implementation
                 if (await _userManager.IsInRoleAsync(user, Roles.Host))
                     return (false, "You are already a host.");
 
-                var guestAddedByThisRequest = false;
+                using var transaction = _transactions.Begin();
                 if (!await _userManager.IsInRoleAsync(user, Roles.Guest))
                 {
                     var guestResult = await _userManager.AddToRoleAsync(user, Roles.Guest);
                     if (!guestResult.Succeeded)
+                    {
+                        transaction.Rollback();
                         return (false, string.Join(" ", guestResult.Errors.Select(e => e.Description)));
-                    guestAddedByThisRequest = true;
+                    }
                 }
 
                 var hostResult = await _userManager.AddToRoleAsync(user, Roles.Host);
                 if (!hostResult.Succeeded)
                 {
-                    if (guestAddedByThisRequest)
-                        await _userManager.RemoveFromRoleAsync(user, Roles.Guest);
-
+                    transaction.Rollback();
                     return (false, string.Join(" ", hostResult.Errors.Select(e => e.Description)));
                 }
 
+                transaction.Commit();
                 await _signInManager.SignOutAsync();
 
                 return (true, "You are now a host. Log out and log in again to refresh your permissions.");

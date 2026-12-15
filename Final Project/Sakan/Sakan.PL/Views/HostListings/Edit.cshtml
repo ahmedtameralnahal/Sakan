@@ -15,6 +15,7 @@
         }
 
         <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
             <input type="hidden" asp-for="ListingId" />
             <input type="hidden" asp-for="RentalUnitId" />
@@ -80,7 +81,7 @@
 
             <div class="d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@(Model.ListingId == 0 ? "Save and continue" : "Save changes")</button>
-                <a class="btn btn-outline-secondary" asp-controller="HostProperties" asp-action="Index">Back to my properties</a>
+                <a class="btn btn-outline-secondary" asp-controller="HostProperties" asp-action="Index">Back to properties</a>
             </div>
         </form>
     </div>
@@ -88,7 +89,8 @@
     <div class="col-lg-4">
         @if (Model.ListingId > 0)
         {
-            <partial name="_Checklist" model="Model.Checklist" />
+            <partial name="_CheckList" model="Model.Checklist" />
         }
     </div>
-</div> 
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -32,7 +32,7 @@ namespace Sakan.PL.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Details(int id, DateTime? checkIn, DateTime? checkOut)
+        public async Task<IActionResult> Details(int id, DateTime? checkIn, DateTime? checkOut, int guests = 1)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var result = await _detailsService.GetDetails(id, userId, checkIn, checkOut);
@@ -42,6 +42,7 @@ namespace Sakan.PL.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
+            result.Data.NumberOfGuests = Math.Clamp(guests, 1, Math.Max(1, result.Data.MaxGuests));
             return View(result.Data);
         }
     }

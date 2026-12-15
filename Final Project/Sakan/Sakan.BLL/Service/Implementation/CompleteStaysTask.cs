@@ -27,18 +27,23 @@ namespace Sakan.BLL.Service.Implementation
                 .Select(b => b.Id).ToList();
 
             var processed = 0;
+            var failed = 0;
             foreach (var id in ids)
             {
                 using var tx = _transactions.Begin();
                 try
                 {
                     var transition = _states.Transition(id, BookingStatus.Completed, null, "Stay automatically completed");
-                    if (!transition.Success) { tx.Rollback(); continue; }
+                    if (!transition.Success) { tx.Rollback(); failed++; continue; }
                     tx.Commit(); processed++;
                 }
-                catch { tx.Rollback(); }
+                catch (Exception)
+                {
+                    tx.Rollback();
+                    failed++;
+                }
             }
-            return (true, $"Completed {processed} stay(s).");
+            return (failed == 0, $"Completed {processed} stay(s), {failed} failed.");
         }
     }
 }

@@ -45,15 +45,17 @@ namespace Sakan.DAL
             // ----- M2 -----
             services.AddScoped<IPropertyRepository, PropertyRepository>();
             services.AddScoped<ICancellationPolicyRepository, CancellationPolicyRepository>();
-            services.AddScoped<IHostHostingRepository, HostHostingRepository>();
             services.AddScoped<IAmenityRepository, AmenityRepository>();
             services.AddScoped<IExploreRepository, ExploreRepository>();
+            services.AddScoped<IListingDetailsRepository, ListingDetailsRepository>();
             services.AddScoped<IHostPropertyRepository, HostPropertyRepository>();
+            services.AddScoped<IHostListingRepository, HostListingRepository>();
 
 
             // ----- M3 (add your repos here) -----
             services.AddScoped<IAvailabilityBlockRepository, AvailabilityBlockRepository>();
             services.AddScoped<IBookingRepository, BookingRepository>();
+            services.AddScoped<IBookingInstallmentRepository, BookingInstallmentRepository>();
             services.AddScoped<IListingRepository, ListingRepository>();
 
 

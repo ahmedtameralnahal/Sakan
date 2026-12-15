@@ -12,7 +12,11 @@ namespace Sakan.DAL.DataBase.Configurations
 
             builder.Property(d => d.DisputeType)
                    .HasConversion<string>()
+                   .HasMaxLength(30)
                    .IsRequired();
+
+            builder.HasIndex(d => new { d.BookingId, d.DisputeType })
+                   .IsUnique();
 
             builder.Property(d => d.ReportedById)
                    .IsRequired();
@@ -29,13 +33,14 @@ namespace Sakan.DAL.DataBase.Configurations
 
             builder.Property(d => d.Status)
                    .HasConversion<string>()
+                   .HasMaxLength(30)
                    .IsRequired();
 
             builder.Property(d => d.CreatedAt)
                    .IsRequired();
 
             builder.HasOne(d => d.Booking)
-                   .WithMany()
+                   .WithMany(b => b.Disputes)
                    .HasForeignKey(d => d.BookingId)
                    .OnDelete(DeleteBehavior.Restrict);
 

@@ -9,7 +9,7 @@ namespace Sakan.BLL.Service.Implementation
         {
             [BookingStatus.Pending] = new[] { BookingStatus.Confirmed, BookingStatus.Rejected, BookingStatus.Expired, BookingStatus.Cancelled },
             [BookingStatus.Confirmed] = new[] { BookingStatus.CheckedIn, BookingStatus.Cancelled },
-            [BookingStatus.CheckedIn] = new[] { BookingStatus.Completed }
+            [BookingStatus.CheckedIn] = new[] { BookingStatus.Completed, BookingStatus.Cancelled }
         };
 
         private readonly IBookingRepository _bookingRepo;

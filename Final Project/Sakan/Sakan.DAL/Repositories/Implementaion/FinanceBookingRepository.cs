@@ -19,6 +19,8 @@ namespace Sakan.DAL.Repositories.Implementaion
                     GuestId = b.GuestId,
                     HostId = b.Listing.RentalUnit.Property.HostId,
                     RentalAmount = b.RentalAmount,
+                    InitialInstallmentAmount = b.Installments.OrderBy(i => i.Number)
+                        .Select(i => (decimal?)i.Amount).FirstOrDefault(),
                     SecurityDepositAmount = b.SecurityDepositAmount,
                     TotalAmount = b.TotalAmount,
                     CommissionRate = b.CommissionRate,

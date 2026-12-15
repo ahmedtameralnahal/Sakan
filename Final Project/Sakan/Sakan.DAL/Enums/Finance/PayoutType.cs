@@ -4,9 +4,10 @@ using System.Text;
 
 namespace Sakan.DAL.Enums.Finance
 {
-    public enum PayoutType 
-    { 
+    public enum PayoutType
+    {
         RentalRelease,
-        DamageCompensation 
+        RentalInstallment,
+        DamageCompensation
     }
 }

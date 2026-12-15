@@ -29,10 +29,16 @@
                         </li>
                         @if (User.Identity?.IsAuthenticated == true)
                         {
-<li class="nav-item"><a class="nav-link" asp-controller="Trips" asp-action="Index">My trips</a></li>
-<li class="nav-item"><a class="nav-link" asp-controller="Messages" asp-action="Index">Messages</a></li>
-<li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a></li>
-<li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Mine">Reviews</a></li>
+                            @if (User.IsInRole(Sakan.DAL.Constants.Roles.Guest))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Trips" asp-action="Index">My trips</a></li>
+                            }
+                            @if (User.IsInRole(Sakan.DAL.Constants.Roles.Guest) || User.IsInRole(Sakan.DAL.Constants.Roles.Host))
+                            {
+                                <li class="nav-item"><a class="nav-link d-flex align-items-center gap-2" asp-controller="Messages" asp-action="Index">Messages @await Component.InvokeAsync("UnreadMessages")</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Reports" asp-action="Index">Reports</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Mine">Reviews</a></li>
+                            }
                             @if (User.IsInRole(Sakan.DAL.Constants.Roles.Host))
                             {
                                 <li class="nav-item dropdown">
@@ -54,6 +60,7 @@
     </header>
 
     <main role="main" class="container flex-grow-1 py-4">
+        @await Component.InvokeAsync("InstallmentAlert")
         @if (TempData["Success"] != null)
         {
             <div class="alert alert-success" role="alert">@TempData["Success"]</div>

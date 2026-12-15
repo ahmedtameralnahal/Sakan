@@ -126,7 +126,8 @@ namespace Sakan.DAL.Repositories.Implementaion
                 if (existing == null)
                     return (false, "Payment method not found.");
 
-                _db.Entry(existing).CurrentValues.SetValues(method);
+                existing.IsActive = method.IsActive;
+                existing.IsDefault = method.IsDefault;
                 _db.SaveChanges();
                 _db.ChangeTracker.Clear();
                 return (true, "Payment method updated.");
@@ -135,6 +136,38 @@ namespace Sakan.DAL.Repositories.Implementaion
             {
                 _db.ChangeTracker.Clear();
                 return (false, "Database error: " + ex.Message);
+            }
+        }
+
+        public (bool Success, string Message) AdjustBalance(int id, decimal amount, decimal? maximumBalance = null)
+        {
+            if (amount == 0)
+                return (true, "Balance unchanged.");
+
+            try
+            {
+                IQueryable<PaymentMethod> query = _db.PaymentMethods.Where(p => p.Id == id);
+                if (amount < 0 || maximumBalance.HasValue)
+                    query = query.Where(p => p.IsActive);
+                if (amount < 0)
+                    query = query.Where(p => p.Balance >= -amount);
+                if (maximumBalance.HasValue)
+                    query = query.Where(p => p.Balance + amount <= maximumBalance.Value);
+
+                var updated = query.ExecuteUpdate(setters => setters
+                    .SetProperty(p => p.Balance, p => p.Balance + amount));
+                if (updated == 1)
+                    return (true, "Balance updated.");
+
+                return (false, amount < 0
+                    ? "The available balance has changed or is insufficient."
+                    : maximumBalance.HasValue
+                        ? "The balance cannot be more than 100,000 EGP."
+                        : "Payment method not found.");
+            }
+            catch (Exception ex)
+            {
+                return (false, "Database error: " + ex.GetBaseException().Message);
             }
         }
 

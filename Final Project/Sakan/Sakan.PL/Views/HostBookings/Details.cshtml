@@ -1,6 +1,8 @@
 ﻿@model Sakan.BLL.ModelVM.Bookings.HostBookingDetailsVM
 @{
     var b = Model.Booking;
+    var damageWindowEndsAt = b.DamageWindowEndsAt ?? b.CheckOut.AddHours(48);
+    var nextInstallment = b.Installments.FirstOrDefault(i => i.Status == "Pending");
     ViewData["Title"] = "Booking #" + b.Id;
 }
 
@@ -9,6 +11,53 @@
         <a asp-action="Index" class="small">&larr; All bookings</a>
         <h1 class="h4 mt-2 mb-1">@b.ListingTitle</h1>
         <div class="mb-3"><partial name="_StatusBadge" model="b.Status.ToString()" /></div>
+
+        <div class="alert alert-primary" role="status">
+            <h2 class="h6 mb-1">What happens next?</h2>
+            @switch (b.Status)
+            {
+                case Sakan.DAL.Enums.Booking.BookingStatus.Pending:
+                    <p class="mb-2">This request needs your decision. Review the dates and respond before it expires.</p>
+                    @if (b.ExpiresAt.HasValue)
+                    {
+                        <p class="small mb-2">Response deadline: @EgyptTime.Format(b.ExpiresAt.Value)</p>
+                    }
+                    <a class="btn btn-sm btn-primary" asp-controller="HostRequests" asp-action="Index">Review pending requests</a>
+                    break;
+                case Sakan.DAL.Enums.Booking.BookingStatus.Confirmed:
+                    <p class="mb-2">The stay is confirmed. Coordinate arrival instructions with your guest and track the booking payments.</p>
+                    @if (nextInstallment != null)
+                    {
+                        <p class="small mb-2">Next rent installment is due @EgyptTime.Format(nextInstallment.DueAt).</p>
+                    }
+                    <a class="btn btn-sm btn-primary" asp-controller="Messages" asp-action="Thread" asp-route-id="@b.Id">Coordinate with guest</a>
+                    break;
+                case Sakan.DAL.Enums.Booking.BookingStatus.CheckedIn:
+                    <p class="mb-2">The guest is checked in. Stay available for questions and note the checkout and deposit-review deadlines.</p>
+                    <a class="btn btn-sm btn-primary" asp-controller="Messages" asp-action="Thread" asp-route-id="@b.Id">Contact guest</a>
+                    break;
+                case Sakan.DAL.Enums.Booking.BookingStatus.Completed:
+                    @if (damageWindowEndsAt > DateTime.UtcNow)
+                    {
+                        <p class="mb-2">Inspect the unit and submit any supported damage claim by @EgyptTime.Format(damageWindowEndsAt).</p>
+                        <a class="btn btn-sm btn-primary" asp-controller="Reports" asp-action="NewClaim" asp-route-bookingId="@b.Id">Submit damage claim</a>
+                    }
+                    else
+                    {
+                        <p class="mb-2">The damage-claim window has closed. Review this booking’s payment and payout history.</p>
+                    }
+                    @if (!b.HasReviewed)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary ms-1" asp-controller="Reviews" asp-action="New" asp-route-bookingId="@b.Id">Review guest</a>
+                    }
+                    break;
+                case Sakan.DAL.Enums.Booking.BookingStatus.Cancelled:
+                case Sakan.DAL.Enums.Booking.BookingStatus.Rejected:
+                case Sakan.DAL.Enums.Booking.BookingStatus.Expired:
+                    <p class="mb-0">This booking is closed. Review its payment history or return to your bookings.</p>
+                    break;
+            }
+        </div>
 
         <div class="card mb-3">
             <div class="card-body">
@@ -24,10 +73,10 @@
                     }
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span>Check-in</span><strong>@b.CheckIn.ToString("ddd d MMM yyyy HH:mm")</strong>
+                    <span>Check-in</span><strong>@EgyptTime.Format(b.CheckIn)</strong>
                 </div>
                 <div class="d-flex justify-content-between mb-2">
-                    <span>Check-out</span><strong>@b.CheckOut.ToString("ddd d MMM yyyy HH:mm")</strong>
+                    <span>Check-out</span><strong>@EgyptTime.Format(b.CheckOut)</strong>
                 </div>
                 <div class="d-flex justify-content-between">
                     <span>Guests</span><strong>@b.NumberOfGuests</strong>
@@ -50,6 +99,24 @@
                 </div>
             </div>
         </div>
+
+        @if (b.Installments.Count > 0)
+        {
+            <div class="card mb-3">
+                <div class="card-body">
+                    <h2 class="h6">Monthly payment schedule</h2>
+                    <div class="list-group list-group-flush">
+                        @foreach (var installment in b.Installments)
+                        {
+                            <div class="list-group-item px-0 d-flex flex-wrap justify-content-between gap-2">
+                                <span>Installment @installment.Number · @MoneyFormat.Egp(installment.Amount, b.Currency)</span>
+                                <span>@installment.Status · due @EgyptTime.Format(installment.DueAt)</span>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
 
         <h2 class="h6">History</h2>
         <ul class="list-group mb-3">
@@ -77,6 +144,10 @@
         }
 
         <div class="d-flex flex-wrap gap-2">
+            @if (b.CanMessage)
+            {
+                <a class="btn btn-primary" asp-controller="Messages" asp-action="Thread" asp-route-id="@b.Id">Message guest</a>
+            }
             <a class="btn btn-outline-secondary" asp-controller="Payments" asp-action="ForBooking" asp-route-bookingId="@b.Id">Payments</a>
 
             @if (Model.CanCancel)
@@ -87,7 +158,8 @@
                 </form>
             }
 
-            @if (b.Status == Sakan.DAL.Enums.Booking.BookingStatus.Completed)
+            @if (b.Status == Sakan.DAL.Enums.Booking.BookingStatus.Completed
+                && damageWindowEndsAt > DateTime.UtcNow)
             {
                 <a class="btn btn-outline-danger" asp-controller="Reports" asp-action="NewClaim" asp-route-bookingId="@b.Id">Report damage</a>
             }

@@ -8,6 +8,7 @@
         public decimal GuestRefundAmount { get; set; }
         public decimal HostReleaseAmount { get; set; }
         public decimal DepositCapturedAmount { get; set; }
+        public decimal ClaimedAmount { get; set; }
         public decimal RentalAmount { get; set; }
         public decimal CommissionRate { get; set; }
     }

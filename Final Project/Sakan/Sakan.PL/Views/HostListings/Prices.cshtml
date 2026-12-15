@@ -14,7 +14,7 @@
             <div class="card-header fw-semibold">Prices</div>
             @if (!Model.Items.Any())
             {
-                <div class="card-body"><partial name="EmptyState" model="@("No prices yet. Add at least one.")" /></div>
+                <div class="card-body"><partial name="_EmptyState" model="@("No prices yet. Add at least one.")" /></div>
             }
             else
             {
@@ -29,6 +29,7 @@
                                     <td>@MoneyFormat.Egp(p.Amount)</td>
                                     <td class="text-end">
                                         <form asp-action="DeletePrice" method="post" data-sk-confirm="Delete this price?">
+                                            @Html.AntiForgeryToken()
                                             <input type="hidden" name="listingId" value="@Model.ListingId" />
                                             <input type="hidden" name="priceId" value="@p.Id" />
                                             <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
@@ -46,6 +47,7 @@
             <div class="card-header fw-semibold">Add or change a price</div>
             <div class="card-body">
                 <form asp-action="SavePrice" method="post">
+                    @Html.AntiForgeryToken()
                     <input type="hidden" name="listingId" value="@Model.ListingId" />
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
@@ -69,7 +71,6 @@
     </div>
 
     <div class="col-lg-4">
-        <partial name="_Checklist" model="Model.Checklist" />
+        <partial name="_CheckList" model="Model.Checklist" />
     </div>
-</div> 
-
+</div>

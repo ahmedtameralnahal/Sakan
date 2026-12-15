@@ -42,6 +42,7 @@ namespace Sakan.DAL.DataBase
         public DbSet<ListingPrice> ListingPrices => Set<ListingPrice>();
         public DbSet<ListingImage> ListingImages => Set<ListingImage>();
         public DbSet<Booking> Bookings => Set<Booking>();
+        public DbSet<BookingInstallment> BookingInstallments => Set<BookingInstallment>();
         public DbSet<BookingStatusHistory> BookingStatusHistories => Set<BookingStatusHistory>();
         public DbSet<AvailabilityBlock> AvailabilityBlocks => Set<AvailabilityBlock>();
         

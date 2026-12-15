@@ -28,7 +28,7 @@ namespace Sakan.DAL.DataBase.Configurations
             builder.HasIndex(x => x.BookingId).IsUnique();
             builder.HasIndex(x => x.IdempotencyKey).IsUnique();
 
-            builder.HasOne(x => x.Booking).WithOne().HasForeignKey<PaymentAuthorization>(x => x.BookingId)
+            builder.HasOne(x => x.Booking).WithOne(b => b.PaymentAuthorization).HasForeignKey<PaymentAuthorization>(x => x.BookingId)
                 .OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(x => x.PaymentMethod).WithMany().HasForeignKey(x => x.PaymentMethodId)
                 .OnDelete(DeleteBehavior.Restrict);

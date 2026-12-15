@@ -1,4 +1,5 @@
-﻿@using Sakan.BLL.ModelVM.Bookings
+﻿@using Sakan.BLL.Helper
+@using Sakan.BLL.ModelVM.Bookings
 @using Sakan.DAL.Enums.AvailabilityBlock
 @model List<BlockListItemVM>
 
@@ -33,12 +34,12 @@
                 <input id="addUnitId" type="number" name="rentalUnitId" value="@selectedUnitId" class="form-control" required />
             </div>
             <div class="col-6 col-md-2">
-                <label for="addStartUtc" class="form-label small">Start (UTC)</label>
-                <input id="addStartUtc" type="datetime-local" name="startUtc" class="form-control" required />
+                <label for="addStartCairo" class="form-label small">Start (Cairo time)</label>
+                <input id="addStartCairo" type="datetime-local" name="startCairo" class="form-control" required />
             </div>
             <div class="col-6 col-md-2">
-                <label for="addEndUtc" class="form-label small">End (UTC)</label>
-                <input id="addEndUtc" type="datetime-local" name="endUtc" class="form-control" required />
+                <label for="addEndCairo" class="form-label small">End (Cairo time)</label>
+                <input id="addEndCairo" type="datetime-local" name="endCairo" class="form-control" required />
             </div>
             <div class="col-12 col-md-4">
                 <label for="addReason" class="form-label small">Reason</label>
@@ -95,10 +96,10 @@ else
                         <td>
                             <partial name="_StatusBadge" model="@item.BlockType.ToString()" />
                         </td>
-                        <td>@item.StartDate.ToString("yyyy-MM-dd HH:mm") UTC</td>
-                        <td>@item.EndDate.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td>@item.StartDate.ToCairo().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@item.EndDate.ToCairo().ToString("yyyy-MM-dd HH:mm")</td>
                         <td>@(string.IsNullOrWhiteSpace(item.Reason) ? "-" : item.Reason)</td>
-                        <td>@item.CreatedAt.ToString("yyyy-MM-dd HH:mm") UTC</td>
+                        <td>@item.CreatedAt.ToCairo().ToString("yyyy-MM-dd HH:mm")</td>
                         <td>
                             @if (item.BlockType == BlockType.AdminBlock)
                             {

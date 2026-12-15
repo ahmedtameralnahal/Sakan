@@ -17,7 +17,7 @@ namespace Sakan.DAL.DataBase.Configurations
                    .IsUnique();
 
             builder.HasOne(c => c.Booking)
-                   .WithOne()
+                   .WithOne(b => b.Conversation)
                    .HasForeignKey<Conversation>(c => c.BookingId)
                    .OnDelete(DeleteBehavior.Restrict);
         }

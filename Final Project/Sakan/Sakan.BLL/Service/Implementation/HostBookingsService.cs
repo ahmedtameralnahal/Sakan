@@ -84,6 +84,7 @@ namespace Sakan.BLL.Service.Implementation
                     GuestId = b.GuestId,
                     GuestName = profile.Success && profile.Data != null ? profile.Data.DisplayName : "Guest",
                     Status = b.Status,
+                    HasReviewed = b.UserReviews.Any(r => r.ReviewerId == hostId),
                     CheckIn = b.CheckIn,
                     CheckOut = b.CheckOut,
                     NumberOfGuests = b.NumberOfGuests,
@@ -94,9 +95,20 @@ namespace Sakan.BLL.Service.Implementation
                     TotalAmount = b.TotalAmount,
                     CommissionRate = b.CommissionRate,
                     ExpiresAt = b.ExpiresAt,
+                    IssueWindowEndsAt = b.IssueWindowEndsAt,
+                    DamageWindowEndsAt = b.DamageWindowEndsAt,
                     CreatedAt = b.CreatedAt,
                     ConfirmedAt = b.ConfirmedAt,
                     CancelledAt = b.CancelledAt,
+                    Installments = b.Installments.OrderBy(i => i.Number).Select(i => new BookingInstallmentVM
+                    {
+                        Number = i.Number,
+                        Amount = i.Amount,
+                        DueAt = i.DueAt,
+                        GraceEndsAt = i.GraceEndsAt,
+                        PaidAt = i.PaidAt,
+                        Status = i.Status.ToString()
+                    }).ToList(),
                     History = b.StatusHistory.Select(h => new BookingStatusHistoryVM
                     {
                         OldStatus = h.OldStatus,

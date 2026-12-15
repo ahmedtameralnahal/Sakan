@@ -21,6 +21,7 @@
                     <p>Your listing is <strong>published</strong> and guests can find it in Explore.</p>
                     <p class="text-muted">Unpublishing hides it from search. Bookings that already exist are not affected.</p>
                     <form asp-action="Unpublish" method="post" data-sk-confirm="Hide this listing from search?">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" name="listingId" value="@Model.ListingId" />
                         <button type="submit" class="btn btn-outline-danger">Unpublish</button>
                     </form>
@@ -29,6 +30,7 @@
                 {
                     <p>Everything is ready. Publish the listing to show it in Explore.</p>
                     <form asp-action="Publish" method="post" data-sk-confirm="Publish this listing?">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" name="listingId" value="@Model.ListingId" />
                         <button type="submit" class="btn btn-primary">Publish</button>
                     </form>
@@ -43,6 +45,6 @@
     </div>
 
     <div class="col-lg-4">
-        <partial name="_Checklist" model="Model.Checklist" />
+        <partial name="_CheckList" model="Model.Checklist" />
     </div>
-</div> 
+</div>

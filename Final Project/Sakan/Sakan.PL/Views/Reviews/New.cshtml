@@ -3,6 +3,10 @@
     var bookingId = (int)(ViewData["BookingId"] ?? 0);
 }
 <partial name="_PageHeader" model="@("Write a review")" />
+<div class="d-flex gap-2 mb-3">
+    <a class="btn btn-outline-secondary btn-sm" asp-controller="Trips" asp-action="Details" asp-route-id="@bookingId">Back to trip</a>
+    <a class="btn btn-outline-primary btn-sm" asp-controller="Messages" asp-action="Thread" asp-route-id="@bookingId">Open booking conversation</a>
+</div>
 <form asp-action="New" method="post" class="card card-body">
     @Html.AntiForgeryToken()<input type="hidden" name="bookingId" value="@bookingId" />
     <div class="mb-3"><label class="form-label" for="rating">Rating</label><select id="rating" name="rating" class="form-select" required><option value="">Choose</option>@for (var i = 1; i <= 5; i++) { <option value="@i">@i - @i star(s)</option> }</select></div>

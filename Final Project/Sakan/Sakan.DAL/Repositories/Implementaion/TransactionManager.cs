@@ -15,19 +15,23 @@ namespace Sakan.DAL.Repositories.Implementaion
 
         public IDbTransactionHandle Begin()
         {
-            var transaction = _db.Database.BeginTransaction();
-            return new DbTransactionHandle(transaction);
+            var current = _db.Database.CurrentTransaction;
+            return current is not null
+                ? new DbTransactionHandle(current, ownsTransaction: false)
+                : new DbTransactionHandle(_db.Database.BeginTransaction(), ownsTransaction: true);
         }
     }
 
     internal sealed class DbTransactionHandle : IDbTransactionHandle
     {
         private readonly IDbContextTransaction _transaction;
+        private readonly bool _ownsTransaction;
         private bool _completed;
 
-        public DbTransactionHandle(IDbContextTransaction transaction)
+        public DbTransactionHandle(IDbContextTransaction transaction, bool ownsTransaction)
         {
             _transaction = transaction;
+            _ownsTransaction = ownsTransaction;
         }
 
         public void Commit()
@@ -35,7 +39,8 @@ namespace Sakan.DAL.Repositories.Implementaion
             if (_completed)
                 throw new InvalidOperationException("The transaction has already been completed.");
 
-            _transaction.Commit();
+            if (_ownsTransaction)
+                _transaction.Commit();
             _completed = true;
         }
 
@@ -44,7 +49,8 @@ namespace Sakan.DAL.Repositories.Implementaion
             if (_completed)
                 return;
 
-            _transaction.Rollback();
+            if (_ownsTransaction)
+                _transaction.Rollback();
             _completed = true;
         }
 
@@ -54,7 +60,8 @@ namespace Sakan.DAL.Repositories.Implementaion
             {
                 try
                 {
-                    _transaction.Rollback();
+                    if (_ownsTransaction)
+                        _transaction.Rollback();
                 }
                 finally
                 {
@@ -62,7 +69,8 @@ namespace Sakan.DAL.Repositories.Implementaion
                 }
             }
 
-            _transaction.Dispose();
+            if (_ownsTransaction)
+                _transaction.Dispose();
         }
     }
 }

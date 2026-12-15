@@ -21,8 +21,10 @@ else
     <div class="row g-3">
         @foreach (var m in Model)
         {
+            var focusPaymentMethodId = ViewData["FocusPaymentMethodId"] as int?;
+            var isFocusedMethod = focusPaymentMethodId == m.Id;
             <div class="col-md-6 col-xl-4">
-                <div class="card h-100">
+                <div id="payment-method-@m.Id" class="card h-100 @(isFocusedMethod ? "border-warning border-2" : "")">
                     <div class="card-body d-flex flex-column">
                         <div class="d-flex justify-content-between align-items-start mb-3">
                             <span class="sk-pay-icon"><i class="bi @(m.MethodType == "Wallet" ? "bi-wallet2" : "bi-credit-card-2-front")"></i></span>
@@ -33,6 +35,10 @@ else
                         </div>
 
                         <div class="sk-pay-title">@m.Title</div>
+                        @if (isFocusedMethod)
+                        {
+                            <div class="small text-warning-emphasis fw-semibold">This is the method saved for the overdue booking.</div>
+                        }
                         <div class="small sk-muted">
                             @(m.MethodType == "Wallet" ? "Mobile wallet" : "Expires " + m.Expiry)
                             @if (m.IsExpired)
@@ -47,7 +53,9 @@ else
                         </div>
 
                         <form asp-action="TopUp" method="post" class="d-flex gap-2 mt-3">
+                            @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="@m.Id" />
+                            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
                             <select name="amount" class="form-select form-select-sm" aria-label="Amount">
                                 <option value="1000">1,000 EGP</option>
                                 <option value="5000">5,000 EGP</option>
@@ -75,4 +83,11 @@ else
             </div>
         }
     </div>
+}
+
+@if (ViewData["FocusPaymentMethodId"] is int focusId)
+{
+    <script>
+        document.getElementById('payment-method-@focusId')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    </script>
 }

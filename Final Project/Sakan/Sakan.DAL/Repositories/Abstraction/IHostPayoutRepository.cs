@@ -6,6 +6,7 @@ namespace Sakan.DAL.Repositories.Abstraction
     internal interface IHostPayoutRepository
     {
         Task<HostPayout?> GetByBookingAndTypeAsync(int bookingId, PayoutType payoutType);
+        Task<List<HostPayout>> GetRentalPayoutsByBookingIdAsync(int bookingId);
         Task<List<HostPayout>> GetByHostIdAsync(string hostId);
         Task AddAsync(HostPayout payout);
         Task<List<HostPayout>> GetDueRentalPayoutsAsync(DateTime utcNow);

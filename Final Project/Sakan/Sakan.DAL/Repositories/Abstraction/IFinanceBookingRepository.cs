@@ -8,6 +8,7 @@ namespace Sakan.DAL.Repositories.Abstraction
         public string GuestId { get; set; } = string.Empty;
         public string HostId { get; set; } = string.Empty;
         public decimal RentalAmount { get; set; }
+        public decimal? InitialInstallmentAmount { get; set; }
         public decimal SecurityDepositAmount { get; set; }
         public decimal TotalAmount { get; set; }
         public decimal CommissionRate { get; set; }

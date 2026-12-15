@@ -32,11 +32,11 @@ namespace Sakan.DAL.DataBase.Configurations
             builder.Property(x => x.PayoutType).HasConversion<string>().HasMaxLength(30);
             builder.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
 
-            builder.HasIndex(x => new { x.BookingId, x.PayoutType }).IsUnique();
+            builder.HasIndex(x => new { x.BookingId, x.PayoutType });
             builder.HasIndex(x => new { x.HostId, x.Status });
             builder.HasIndex(x => new { x.Status, x.ScheduledAt });
 
-            builder.HasOne(x => x.Booking).WithMany().HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
+            builder.HasOne(x => x.Booking).WithMany(b => b.HostPayouts).HasForeignKey(x => x.BookingId).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(x => x.Host).WithMany().HasForeignKey(x => x.HostId).OnDelete(DeleteBehavior.Restrict);
         }
     }

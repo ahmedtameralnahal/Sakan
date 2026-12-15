@@ -12,7 +12,18 @@
         {
             <p><strong>Claimed:</strong> @MoneyFormat.Egp(Model.ClaimedAmount.Value)</p>
         }
-        <p class="small sk-muted">Submitted @EgyptTime.Format(Model.CreatedAt)</p>
+        <p class="small sk-muted">Booking #@Model.BookingId · Submitted @EgyptTime.Format(Model.CreatedAt)</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if (Model.IsHostView)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-controller="HostBookings" asp-action="Details" asp-route-id="@Model.BookingId">View booking</a>
+            }
+            else
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-controller="Trips" asp-action="Details" asp-route-id="@Model.BookingId">View trip</a>
+            }
+            <a class="btn btn-outline-primary btn-sm" asp-controller="Messages" asp-action="Thread" asp-route-id="@Model.BookingId">Open booking conversation</a>
+        </div>
     </div>
 </div>
 <div class="card mb-3">

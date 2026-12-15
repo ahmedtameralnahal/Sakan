@@ -10,6 +10,9 @@ namespace Sakan.BLL.ModelVM.Bookings
         public bool RequiresHostApproval { get; set; }
         public PriceQuoteVM? Quote { get; set; }
         public string? QuoteError { get; set; }
+        public decimal InitialRentalInstallment { get; set; }
+        public decimal AmountDueNow { get; set; }
+        public int InstallmentCount { get; set; }
         public bool HasDefaultPaymentMethod { get; set; }
         public List<PaymentMethodVM> PaymentMethods { get; set; } = new();
     }

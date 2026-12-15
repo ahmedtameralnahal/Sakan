@@ -27,7 +27,8 @@ namespace Sakan.BLL.ModelVM.Trust
     {
         public int Id { get; set; }
         public int BookingId { get; set; }
-        public DisputeType Type { get; set; }
+        public bool IsHostView { get; set; }
+        public DisputeType Type { get; set;}
         public DisputeCategory Category { get; set; }
         public DisputeStatus Status { get; set; }
         public string Description { get; set; } = string.Empty;

@@ -51,6 +51,9 @@ public class BookingPaymentsVM
 {
     public int BookingId { get; set; }
     public bool IsAdmin { get; set; }
+    public bool IsGuest { get; set; }
+    public bool IsHost { get; set; }
+    public bool IsMessagingOpen { get; set; }
     public BookingPaymentSummaryVM Summary { get; set; } = new();
     public List<PaymentRowVM> Rows { get; set; } = new();
 }

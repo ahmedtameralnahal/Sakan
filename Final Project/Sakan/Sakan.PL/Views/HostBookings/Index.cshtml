@@ -34,7 +34,7 @@
                         </div>
                         <div class="mb-1">@b.GuestName</div>
                         <div class="sk-muted small">
-                            @b.CheckIn.ToString("ddd d MMM yyyy") &rarr; @b.CheckOut.ToString("ddd d MMM yyyy")
+                            @EgyptTime.ToCairo(b.CheckIn).ToString("ddd d MMM yyyy") &rarr; @EgyptTime.ToCairo(b.CheckOut).ToString("ddd d MMM yyyy")
                         </div>
                         <div class="mt-2"><strong>@MoneyFormat.Egp(b.RentalAmount, b.Currency)</strong></div>
                     </div>
